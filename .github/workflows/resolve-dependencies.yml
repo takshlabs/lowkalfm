@@ -30,7 +30,9 @@ jobs:
           pkg.devDependencies['react-server-dom-webpack'] = react;
           pkg.devDependencies.vite = await release('vite','8.3.3',8);
           for (const [key,name,floor,max] of [
-            ['fast-uri','fast-uri','3.1.9',4],['smol-toml','smol-toml','1.8.1',2],
+            ['cross-spawn@^7','cross-spawn','7.0.7',7],['dompurify','dompurify','3.4.17',3],
+            ['terser','terser','5.51.3',5],['zod@^4','zod','4.6.6',4],
+            ['fflate@^0.7','fflate','0.7.5',0],['fast-uri','fast-uri','3.1.9',4],['smol-toml','smol-toml','1.8.1',2],
             ['undici@^7','undici','7.30.1',7],['minimatch@>=7','minimatch','11.0.8',12],
             ['satori','satori','0.33.5',1],['tar@>=7','tar','8.0.2',9],
             ['sharp','sharp','0.35.5',0],['ws@^8','ws','8.22.3',8]
@@ -38,9 +40,17 @@ jobs:
           fs.writeFileSync('package.json', JSON.stringify(pkg,null,2)+'\n');
           NODE
       - run: npm install --package-lock-only --ignore-scripts
-      - run: npm audit fix --package-lock-only --ignore-scripts || true
+      - run: npm install --package-lock-only --ignore-scripts --prefer-online
       - run: npm audit --json > audit-result.json
         continue-on-error: true
+      - name: Report package changes
+        run: |
+          node -e 'const a=require("./audit-result.json"); console.log(a.metadata.vulnerabilities, Object.keys(a.vulnerabilities))'
+          git diff -- package.json package-lock.json | gzip -n | base64 -w 900 | sed 's/^/LOCKDIFF /'
+      - run: npm ci && npm run check
+        env:
+          NEXT_PUBLIC_SANITY_PROJECT_ID: uy98amtc
+          NEXT_PUBLIC_SANITY_DATASET: production
       - uses: actions/upload-artifact@v4
         with:
           name: resolved-dependencies
