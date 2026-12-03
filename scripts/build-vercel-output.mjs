@@ -22,3 +22,10 @@ await rm(join(output, 'static'), { recursive: true, force: true });
 await cp(source, join(output, 'static'), { recursive: true });
 await writeFile(join(output, 'config.json'), JSON.stringify({ version: 3, routes: createStaticRoutes(files, compatibilityId) }, null, 2));
 console.log('Vercel static output includes RSC routing and build compatibility headers.');
+
+const chatFunction = join(output, 'functions/api/chat.func');
+await mkdir(chatFunction, { recursive: true });
+await cp('server/chat', chatFunction, { recursive: true });
+await writeFile(join(chatFunction, '.vc-config.json'), JSON.stringify({
+  runtime: 'nodejs22.x', handler: 'index.mjs', launcherType: 'Nodejs', maxDuration: 30
+}));

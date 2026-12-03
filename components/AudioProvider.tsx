@@ -26,7 +26,7 @@ type AudioContextValue = {
   isLoading: boolean; error: string | null; retryPlayback: () => void;
   activeRecord: SoundRecord; currentTime: number; duration: number; isPlaying: boolean; isReady: boolean; volume: number; isMuted: boolean;
   isShuffled: boolean; repeatMode: RepeatMode; sleepTimer: SleepTimer; sleepTimerMinutes: number | null; isExternalMediaPlaying: boolean;
-  playRecord: (slug: string, autoplay?: boolean) => void; togglePlayback: () => void; playNext: () => void; playPrevious: () => void;
+  playRecord: (slug: string, autoplay?: boolean, seconds?: number) => void; togglePlayback: () => void; playNext: () => void; playPrevious: () => void;
   seek: (seconds: number) => void; seekBy: (seconds: number) => void; setVolume: (volume: number) => void; toggleMuted: () => void;
   toggleShuffle: () => void; cycleRepeatMode: () => void; setSleepTimer: (timer: SleepTimer) => void;
 };
@@ -441,10 +441,28 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
     }
   }, [isYouTubeSource]);
 
-  const playRecord = useCallback((slug: string, shouldPlay = true) => {
+  const seek = useCallback((seconds: number) => {
+    const bounded = boundPlaybackTime(seconds, duration || activeRecord.duration);
+    if (bounded === null) return;
+    resumeAtRef.current = bounded;
+    pendingSeekRef.current = { sourceKey: activeSourceKey, position: bounded, expiresAt: Date.now() + 2_000 };
+    currentTimeRef.current = bounded;
+    setCurrentTime(bounded);
+    if (audioRef.current && audioRef.current.readyState >= 1) {
+      try { audioRef.current.currentTime = bounded; } catch { /* The metadata handler will apply this queued seek. */ }
+    }
+    youtubePlayerRef.current?.seekTo?.(bounded, true);
+    persist(bounded);
+  }, [activeRecord.duration, activeSourceKey, duration, persist]);
+
+  const playRecord = useCallback((slug: string, shouldPlay = true, seconds?: number) => {
     const record = getRecord(slug);
     if (!isPlayable(record)) return;
-    if (slug === activeRecord.slug) { if (shouldPlay) playMedia(); else pauseMedia(); return; }
+    if (slug === activeRecord.slug) {
+      if (seconds !== undefined) seek(seconds);
+      if (shouldPlay) playMedia(); else pauseMedia();
+      return;
+    }
     requestsRef.current.cancel();
     nativeStartRef.current = null;
     if (bufferingTimerRef.current !== null) {
@@ -458,9 +476,11 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
     setError(null); setIsLoading(shouldPlay);
     youtubeFailureRef.current = null;
     if (shouldPlay && record?.playback?.provider === "cloudflare" && !needsNativeBackgroundAudio()) getAnalysis().activate(record.playback.url);
-    autoplayRef.current = shouldPlay; resumeAtRef.current = record?.startOffset ?? 0;
+    autoplayRef.current = shouldPlay;
+    resumeAtRef.current = record?.startOffset ?? 0;
+    if (seconds !== undefined) resumeAtRef.current = boundPlaybackTime(seconds, record?.duration ?? 0) ?? resumeAtRef.current;
     setCurrentTime(0); setDuration(record?.duration ?? 0); setIsPlaying(false); setIsReady(false); setActiveSlug(slug);
-  }, [activeRecord.slug, getAnalysis, getRecord, pauseMedia, playMedia]);
+  }, [activeRecord.slug, getAnalysis, getRecord, pauseMedia, playMedia, seek]);
 
   const playNext = useCallback(() => {
     const currentIndex = activeQueue.indexOf(activeRecord.slug);
@@ -602,19 +622,6 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
   }, [acceptProviderPosition, activeSourceKey, isPlaying, isYouTubeSource, youtubeId]);
 
   const togglePlayback = useCallback(() => { if (isPlayable(activeRecord)) { if (autoplayRef.current) pauseMedia(); else if (error) retryPlayback(); else playMedia(); } }, [activeRecord, error, pauseMedia, playMedia, retryPlayback]);
-  const seek = useCallback((seconds: number) => {
-    const bounded = boundPlaybackTime(seconds, duration || activeRecord.duration);
-    if (bounded === null) return;
-    resumeAtRef.current = bounded;
-    pendingSeekRef.current = { sourceKey: activeSourceKey, position: bounded, expiresAt: Date.now() + 2_000 };
-    currentTimeRef.current = bounded;
-    setCurrentTime(bounded);
-    if (audioRef.current && audioRef.current.readyState >= 1) {
-      try { audioRef.current.currentTime = bounded; } catch { /* The metadata handler will apply this queued seek. */ }
-    }
-    youtubePlayerRef.current?.seekTo?.(bounded, true);
-    persist(bounded);
-  }, [activeRecord.duration, activeSourceKey, duration, persist]);
   const seekBy = useCallback((seconds: number) => {
     const mediaTime = audioRef.current?.currentTime ?? youtubePlayerRef.current?.getCurrentTime?.() ?? currentTimeRef.current;
     seek(mediaTime + seconds);

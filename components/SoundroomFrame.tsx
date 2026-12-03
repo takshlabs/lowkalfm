@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { sortMixesForPlacement } from "@/lib/listen-order";
+import { openChat } from "@/lib/chat";
 import { sitePath } from "@/lib/site-path";
 import { useListenContent } from "./ListenContentProvider";
 
@@ -55,6 +56,10 @@ export function SoundroomFrame() {
     const handleMessage = (event: MessageEvent) => {
       if (event.origin !== window.location.origin || event.source !== frameRef.current?.contentWindow) return;
       const message = event.data as { channel?: string; type?: string; href?: string } | null;
+      if (message?.channel === NAVIGATION_CHANNEL && message.type === "chat") {
+        openChat();
+        return;
+      }
       if (!message || message.channel !== NAVIGATION_CHANNEL || message.type !== "navigate" || !message.href) return;
 
       const destination = new URL(message.href, window.location.origin);
