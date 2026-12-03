@@ -268,6 +268,7 @@
       <a href="../" target="_top">Back to home</a>
       <a href="../read" target="_top">Read</a>
       <a href="../go-out" target="_top">Go out</a>
+      <a href="../listen?chat=1" id="soundroom-chat" target="_top">Chat</a>
     </nav>
 
     <!-- Right elements: Station tag & tracklist button -->
@@ -708,6 +709,10 @@
         document.querySelectorAll('a[target="_top"]').forEach((link) => {
           link.addEventListener('click', (event) => {
             event.preventDefault();
+            if (link.id === 'soundroom-chat') {
+              window.parent.postMessage({ channel: 'lowkal.navigation.v1', type: 'chat' }, window.location.origin);
+              return;
+            }
             window.parent.postMessage({
               channel: 'lowkal.navigation.v1',
               type: 'navigate',

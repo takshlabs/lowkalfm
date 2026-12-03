@@ -2,6 +2,7 @@
 
 import { useState, type CSSProperties } from "react";
 import { ArrowUpRight, ChevronDown, LoaderCircle, Pause, Play, Plus, RotateCcw, Video, Volume2 } from "lucide-react";
+import { openChat } from "@/lib/chat";
 import { AudioWaveform } from "@/components/AudioWaveform";
 import { usePathname } from "next/navigation";
 import { MediaFrame } from "@/components/MediaFrame";
@@ -114,6 +115,7 @@ export function PersistentPlayer() {
         <div className="lowkal-player-status" data-state={isLoading ? "loading" : isPlaying ? "playing" : error ? "error" : "paused"}>
           <span id="lowkal-playback-status" role="status" title={error ?? undefined}><i aria-hidden="true" /> {status}<span className="sr-only">{error ? `: ${error}` : ""}</span></span>
         </div>
+        <button className="chat-moment" type="button" onClick={() => openChat({ slug: activeRecord.slug, seconds: Math.floor(position) })}>Discuss this moment</button>
         <div className="lowkal-player-title-row">
           <SiteLink className="lowkal-player-title" href={sitePath(activeRecord.artistSlugs[0] ? `/artists/${activeRecord.artistSlugs[0]}` : "/listen")}>{activeRecord.artist}</SiteLink>
           {activeRecord.youtubeVideoUrl ? (

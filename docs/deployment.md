@@ -136,3 +136,19 @@ Audio sync checks the current master and uses the Sanity revision before it upda
 Vercel runs lint, type checks, the build, and all tests before it publishes a release. GitHub Actions runs `npm run check` and the dependency audit for pull requests and pushes to `main`.
 
 Audio playback must use the original WAV or FLAC file. Do not convert delivery audio to MP3 or another lossy format.
+
+## Site chat
+
+The /api/chat Vercel function reads and writes the private Sanity document
+`lowkal.chat.room`. It uses the server environment variable `LOWKAL_CHAT_WRITE_TOKEN`
+or the configured `SANITY_API_WRITE_TOKEN`. Keep both values out of public
+environment variables. If you rotate the active token, guest moderation keys change.
+The browser listens to `lowkalChatActivity`, a public document that contains only
+a random change identifier. If the live connection stops, an open, visible room
+checks for updates every 3.5 seconds.
+
+The room keeps the most recent 120 posts. Each guest can post once every four
+seconds. A network can send up to 20 posts per minute. Clear site cookies to
+leave the guest identity. Staff can hide messages, mute guests, and assign
+artist or moderator badges in Studio under **Chat moderation**. A badge
+identifies a guest in the room. Only signed-in Studio editors can moderate.

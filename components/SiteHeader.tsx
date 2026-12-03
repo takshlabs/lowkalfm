@@ -1,5 +1,6 @@
 "use client";
 
+import { openChat } from "@/lib/chat";
 import { MediaFrame } from "@/components/MediaFrame";
 import { SiteLink } from "@/components/SiteLink";
 import { isUnlistedPath } from "@/lib/site-chrome";
@@ -35,6 +36,7 @@ export function SiteHeader() {
             : pathname === href || pathname.startsWith(`${href}/`);
           return <SiteLink href={href} aria-current={active ? "page" : undefined} key={link.href}>{link.label}</SiteLink>;
         })}
+        <button className="chat-nav" type="button" onClick={() => openChat()} aria-haspopup="dialog">Chat</button>
       </nav>
     </header>
     </>

@@ -1,5 +1,6 @@
 import { defineConfig } from "sanity";
 import { structureTool, type StructureResolver } from "sanity/structure";
+import { ChatModeration } from "@/sanity/components/ChatModeration";
 import { schemaTypes } from "@/sanity/schemaTypes";
 
 const configuredProjectId = process.env.NEXT_PUBLIC_SANITY_PROJECT_ID?.trim();
@@ -23,6 +24,7 @@ const structure: StructureResolver = (S) => S.list()
       S.documentTypeListItem("topic").title("Topics")
     ])),
     S.divider(),
+    S.listItem().title("Chat moderation").id("chat-moderation").child(S.component(ChatModeration).title("Chat moderation")),
     S.listItem().title("Private links").id("linkBoard").child(S.document().schemaType("linkBoard").documentId("linkBoard")),
     S.documentTypeListItem("siteSettings").title("Site settings")
   ]);

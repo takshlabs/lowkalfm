@@ -1,5 +1,6 @@
 import vinext from "vinext";
-import { defineConfig, type Plugin } from "vite";
+import { serveChat } from "./server/chat/index.mjs";
+import { defineConfig, loadEnv, type ViteDevServer, type Plugin } from "vite";
 
 function staticRscMetadata(): Plugin {
   let compatibilityId = "";
@@ -33,6 +34,13 @@ export default defineConfig(async () => {
   return {
     server: isCodexSeatbeltSandbox ? { watch: { useFsEvents: false, usePolling: true } } : undefined,
     plugins: [
+      {
+        name: "lowkal-local-chat",
+        configureServer(server: ViteDevServer) {
+          const config = { ...loadEnv(server.config.mode, server.config.root, ""), ...process.env };
+          server.middlewares.use("/api/chat", (req, res, next) => { serveChat(req, res, config, true).catch(next); });
+        }
+      },
       vinext(),
       staticRscMetadata(),
       cloudflare({ viteEnvironment: { name: "rsc", childEnvironments: ["ssr"] }, config: localBindingConfig })

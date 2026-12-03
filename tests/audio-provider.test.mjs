@@ -374,3 +374,18 @@ test("an idle YouTube pre-cue failure does not present playback failure before a
   assert.match(onError, /if \(autoplayRef\.current\) setError\(youtubeFailureRef\.current\)/);
   assert.doesNotMatch(onError, /setError\("This video could not play\. Try again\."\)/);
 });
+
+test("a chat moment starts the selected mix at the captured time", () => {
+  const h = harness();
+  h.value.playRecord("two", true, 73);
+  h.render();
+  h.audio.getAttribute = () => "/two.mp3";
+  h.audio.duration = 120;
+  h.audio.readyState = 1;
+  h.event("onLoadedMetadata");
+  h.render();
+  assert.equal(h.value.activeRecord.slug, "two");
+  assert.equal(h.audio.currentTime, 73);
+  h.value.playRecord("two", true, 31);
+  assert.equal(h.audio.currentTime, 31);
+});

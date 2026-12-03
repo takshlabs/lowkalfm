@@ -6,6 +6,7 @@ import { ListenContentProvider } from "@/components/ListenContentProvider";
 import { PersistentPlayer } from "@/components/PersistentPlayer";
 import { PwaLifecycle } from "@/components/PwaLifecycle";
 import { SiteFooter } from "@/components/SiteFooter";
+import { SiteChat } from "@/components/SiteChat";
 import { SiteHeader } from "@/components/SiteHeader";
 import { sanityCdnOrigin } from "@/lib/sanity";
 import { sitePath } from "@/lib/site-path";
@@ -17,6 +18,7 @@ import "./pwa-audio.css";
 import "./player-refresh.css";
 import "../public/soundroom/waveform.css";
 import "./spectrum-player.css";
+import "./chat.css";
 
 export const dynamic = "force-static";
 
@@ -69,6 +71,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
             {children}
             <SiteFooter />
             <PersistentPlayer />
+            <SiteChat />
             <PwaLifecycle />
           </AudioProvider>
         </ListenContentProvider>
