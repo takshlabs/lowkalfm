@@ -1,0 +1,50 @@
+name: Resolve dependency updates
+on: pull_request
+permissions:
+  contents: read
+jobs:
+  resolve:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Select patched packages
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const pkg = JSON.parse(fs.readFileSync('package.json'));
+          const compare = (a,b) => a.localeCompare(b, 'en', {numeric:true});
+          async function release(name, floor, major) {
+            const response = await fetch('https://registry.npmjs.org/'+name);
+            if (!response.ok) throw Error('Could not read '+name);
+            const versions = Object.keys((await response.json()).versions).filter(v => /^\d+\.\d+\.\d+$/.test(v) && compare(v,floor)>=0 && Number(v.split('.')[0])<=major).sort(compare);
+            if (!versions.length) throw Error('No patched release of '+name+' at or above '+floor);
+            console.log(name, versions[0]);
+            return versions[0];
+          }
+          const react = await release('react-server-dom-webpack','19.2.9',19);
+          pkg.dependencies.react = react;
+          pkg.dependencies['react-dom'] = react;
+          pkg.devDependencies['react-server-dom-webpack'] = react;
+          pkg.devDependencies.vite = await release('vite','8.3.3',8);
+          for (const [key,name,floor,max] of [
+            ['fast-uri','fast-uri','3.1.9',4],['smol-toml','smol-toml','1.8.1',2],
+            ['undici@^7','undici','7.30.1',7],['minimatch@>=7','minimatch','11.0.8',12],
+            ['satori','satori','0.33.5',1],['tar@>=7','tar','8.0.2',9],
+            ['sharp','sharp','0.35.5',0],['ws@^8','ws','8.22.3',8]
+          ]) pkg.overrides[key] = await release(name,floor,max);
+          fs.writeFileSync('package.json', JSON.stringify(pkg,null,2)+'\n');
+          NODE
+      - run: npm install --package-lock-only --ignore-scripts
+      - run: npm audit fix --package-lock-only --ignore-scripts || true
+      - run: npm audit --json > audit-result.json
+        continue-on-error: true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: resolved-dependencies
+          path: |
+            package.json
+            package-lock.json
+            audit-result.json
