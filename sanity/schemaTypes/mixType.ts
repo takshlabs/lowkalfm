@@ -53,11 +53,11 @@ export const mixType = defineType({
       title: "Audio",
       type: "object",
       group: "playback",
-      description: "Upload the original WAV or FLAC to Cloudflare. Publish the mix to prepare its CDN delivery and waveform.",
+      description: "Upload the original WAV or FLAC, or extract a WAV from an MP4. Publish the mix to prepare its CDN delivery and waveform.",
       fields: [
         defineField({
           name: "master",
-          title: "WAV or FLAC master",
+          title: "Audio master",
           type: "file",
           options: { accept: "audio/wav,audio/x-wav,.wav,audio/flac,audio/x-flac,.flac" },
           fields: [
@@ -70,7 +70,7 @@ export const mixType = defineType({
           ],
           components: { input: AudioMasterInput },
           validation: (rule) => rule.custom(validateAudioMaster),
-          description: "Use a FLAC master, a PCM WAV master (16, 24, or 32 bit), or a 32-bit float WAV master. Duration is read from this file. The site streams the original file from Cloudflare after publication."
+          description: "Use a FLAC or WAV master if available. For MP4, Studio extracts audio at the source sample rate and channel count. Compressed audio such as AAC is saved as 32-bit float WAV. Quality is limited by the source."
         }),
         defineField({
           name: "startOffset",
