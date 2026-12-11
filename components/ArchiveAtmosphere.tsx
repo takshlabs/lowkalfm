@@ -99,14 +99,27 @@ export function ArchiveAtmosphere() {
 
     const vertexShader = createShader(gl, gl.VERTEX_SHADER, vertexShaderSource);
     const fragmentShader = createShader(gl, gl.FRAGMENT_SHADER, fragmentShaderSource);
-    if (!vertexShader || !fragmentShader) return;
+    if (!vertexShader || !fragmentShader) {
+      gl.deleteShader(vertexShader);
+      gl.deleteShader(fragmentShader);
+      return;
+    }
 
     const program = gl.createProgram();
-    if (!program) return;
+    if (!program) {
+      gl.deleteShader(vertexShader);
+      gl.deleteShader(fragmentShader);
+      return;
+    }
     gl.attachShader(program, vertexShader);
     gl.attachShader(program, fragmentShader);
     gl.linkProgram(program);
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return;
+    gl.deleteShader(vertexShader);
+    gl.deleteShader(fragmentShader);
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+      gl.deleteProgram(program);
+      return;
+    }
 
     const buffer = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
@@ -125,13 +138,16 @@ export function ArchiveAtmosphere() {
     const pointerLocation = gl.getUniformLocation(program, "u_pointer");
     const timeLocation = gl.getUniformLocation(program, "u_time");
     const pointer = { x: 0.66, y: 0.48 };
-    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    let visible = true;
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let visible = false;
     let frame = 0;
-    let start = performance.now();
+    let lastDraw = 0;
+    const start = performance.now();
 
     const resize = () => {
-      const ratio = Math.min(window.devicePixelRatio || 1, 1.5);
+      // Bound the cost of this decorative layer on high-density and ultrawide screens.
+      const area = Math.max(1, canvas.clientWidth * canvas.clientHeight);
+      const ratio = Math.min(window.devicePixelRatio || 1, 1.5, Math.sqrt(1_200_000 / area));
       const width = Math.max(1, Math.round(canvas.clientWidth * ratio));
       const height = Math.max(1, Math.round(canvas.clientHeight * ratio));
       if (canvas.width !== width || canvas.height !== height) {
@@ -142,47 +158,55 @@ export function ArchiveAtmosphere() {
     };
 
     const render = (now: number) => {
-      resize();
+      if (!visible || document.hidden) return;
+      if (!motion.matches) {
+        frame = window.requestAnimationFrame(render);
+        if (now - lastDraw < 32) return;
+      }
+      lastDraw = now;
       gl.uniform2f(resolution, canvas.width, canvas.height);
       gl.uniform2f(pointerLocation, pointer.x, 1 - pointer.y);
-      gl.uniform1f(timeLocation, reduceMotion ? 0 : (now - start) / 1000);
+      gl.uniform1f(timeLocation, motion.matches ? 0 : (now - start) / 1000);
       gl.clearColor(0, 0, 0, 0);
       gl.clear(gl.COLOR_BUFFER_BIT);
       gl.drawArrays(gl.TRIANGLES, 0, 6);
-      if (!reduceMotion && visible) frame = window.requestAnimationFrame(render);
     };
 
     const handlePointer = (event: PointerEvent) => {
+      if (!visible || motion.matches) return;
       const bounds = canvas.getBoundingClientRect();
       if (!bounds.width || !bounds.height) return;
       pointer.x += (Math.min(1, Math.max(0, (event.clientX - bounds.left) / bounds.width)) - pointer.x) * 0.18;
       pointer.y += (Math.min(1, Math.max(0, (event.clientY - bounds.top) / bounds.height)) - pointer.y) * 0.18;
     };
 
+    const restart = () => {
+      window.cancelAnimationFrame(frame);
+      if (!visible || document.hidden) return;
+      resize();
+      lastDraw = -Infinity;
+      render(performance.now());
+    };
     const observer = new IntersectionObserver(([entry]) => {
-      const nextVisible = entry.isIntersecting;
-      if (nextVisible && !visible && !reduceMotion) {
-        visible = true;
-        start = performance.now();
-        frame = window.requestAnimationFrame(render);
-      } else {
-        visible = nextVisible;
-        if (!visible) window.cancelAnimationFrame(frame);
-      }
+      visible = entry.isIntersecting;
+      restart();
     });
-
+    const sizeObserver = new ResizeObserver(restart);
+    sizeObserver.observe(canvas);
     observer.observe(canvas);
+    motion.addEventListener("change", restart);
+    document.addEventListener("visibilitychange", restart);
     window.addEventListener("pointermove", handlePointer, { passive: true });
-    render(performance.now());
 
     return () => {
       observer.disconnect();
+      sizeObserver.disconnect();
+      motion.removeEventListener("change", restart);
+      document.removeEventListener("visibilitychange", restart);
       window.removeEventListener("pointermove", handlePointer);
       window.cancelAnimationFrame(frame);
       gl.deleteBuffer(buffer);
       gl.deleteProgram(program);
-      gl.deleteShader(vertexShader);
-      gl.deleteShader(fragmentShader);
     };
   }, []);
 

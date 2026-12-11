@@ -1,13 +1,14 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { usePathname } from "next/navigation";
 import { Music2, Play, Reply, Send, X } from "lucide-react";
 import { chatOpenEvent, mixFromLink, type ChatMessage, type MixReference } from "@/lib/chat";
 import { sendChatMessage, watchChat } from "@/lib/chat-client";
 import { formatTime } from "@/lib/content";
+import { indexMixes, searchMixes } from "@/lib/mix-search";
 import { sitePath } from "@/lib/site-path";
-import { useAudio } from "./AudioProvider";
+import { useAudioControls } from "./AudioProvider";
 import { useListenContent } from "./ListenContentProvider";
 import { SiteLink } from "./SiteLink";
 
@@ -39,7 +40,7 @@ export function SiteChat() {
   const follow = useRef(true);
   const pending = useRef<{ key: string; id: string } | null>(null);
   const busy = useRef(false);
-  const { activeRecord, currentTime, playRecord } = useAudio();
+  const { activeRecord, getCurrentTime, playRecord } = useAudioControls();
   const { records, getRecord } = useListenContent();
   const show = open && allowed;
   const close = useCallback(() => {
@@ -74,11 +75,12 @@ export function SiteChat() {
     if (show && follow.current && list.current) list.current.scrollTop = list.current.scrollHeight;
   }, [messages, show]);
 
+  const searching = query !== null;
+  const searchIndex = useMemo(() => searching ? indexMixes(records) : [], [records, searching]);
+  const messagesById = useMemo(() => new Map(messages.map(message => [message.id, message])), [messages]);
   if (!show) return null;
   const attached = mix ? getRecord(mix.slug) : undefined;
-  const matches = query === null ? [] : records.filter(record =>
-    (record.artist + " " + record.title + " " + record.series).toLowerCase().includes(query.trim().toLowerCase())
-  ).slice(0, 12);
+  const matches = query === null ? [] : searchMixes(searchIndex, query).slice(0, 12);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -121,7 +123,7 @@ export function SiteChat() {
         {messages.length === 0 && !status && <p className="chat-empty">What are you listening to? Share a mix or ask for a track ID.</p>}
         {messages.map(message => {
           const record = message.mix ? getRecord(message.mix.slug) : undefined;
-          const parent = message.reply ? messages.find(item => item.id === message.reply) : undefined;
+          const parent = message.reply ? messagesById.get(message.reply) : undefined;
           return <article key={message.id} className="chat-post">
             <div className="chat-by"><strong>{message.name}</strong>{message.badge && <b>{message.badge}</b>}
               <time dateTime={message.created}>{new Date(message.created).toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}</time>
@@ -152,10 +154,10 @@ export function SiteChat() {
           </div>
           <div className="chat-tools">
             <button type="button" aria-expanded={query !== null} onClick={() => setQuery(query === null ? "" : null)}>Add mix</button>
-            {activeRecord.playback && <button type="button" onClick={() => attach({ slug: activeRecord.slug, seconds: Math.floor(currentTime) })}>Discuss this moment</button>}
+            {activeRecord.playback && <button type="button" onClick={() => attach({ slug: activeRecord.slug, seconds: Math.floor(getCurrentTime()) })}>Discuss this moment</button>}
           </div>
-          {query !== null && <div className="chat-search"><input aria-label="Find a mix by artist or title" placeholder="Find an artist or mix…" value={query} onChange={event => setQuery(event.target.value)} />
-            <div>{matches.map(record => <button type="button" key={record.slug} onClick={() => attach({ slug: record.slug, seconds: null })}>{record.artist} · {record.title}</button>)}{!matches.length && <p>No matching mixes.</p>}</div>
+          {query !== null && <div className="chat-search"><input aria-label="Find a mix by artist, title, genre or track" placeholder="Find an artist or mix…" value={query} onChange={event => setQuery(event.target.value)} />
+            <div>{matches.map(({ record }) => <button type="button" key={record.slug} onClick={() => attach({ slug: record.slug, seconds: null })}>{record.artist} · {record.title}</button>)}{!matches.length && <p>No matching mixes.</p>}</div>
           </div>}
         </fieldset>
         {error && <p className="chat-error" role="alert">{error}</p>}

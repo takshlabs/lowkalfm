@@ -1393,3 +1393,30 @@ button, a { -webkit-tap-highlight-color: transparent; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; }
 }
+
+.archive-browser { min-width: 0; }
+.archive-search { margin-top: 12px; }
+.archive-search-field { display: flex; align-items: center; gap: 10px; border-bottom: 1px solid var(--rule); }
+.archive-search-field:focus-within { border-color: var(--red); box-shadow: 0 1px var(--red); }
+.archive-search-field input { font: inherit; font-size: 16px; flex: 1; min-width: 0; min-height: 44px; border: 0; background: transparent; color: inherit; outline: none; }
+.archive-search-field input::-webkit-search-cancel-button { display: none; }
+.archive-search button { display: flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; color: inherit; background: none; border: 0; cursor: pointer; }
+.archive-search button:is(:hover, :focus-visible) { color: var(--red); }
+.archive-search-status:not(:empty) { display: block; padding-top: 12px; color: #a32922; font-size: .84rem; }
+.archive-results { margin: 4px 0 0; padding: 0; max-height: min(36dvh, 340px); overflow: auto; list-style: none; }
+.archive-results button { width: 100%; justify-content: space-between; gap: 10px; padding: 12px 4px; text-align: left; border-bottom: 1px solid var(--rule); font: inherit; overflow-wrap: anywhere; }
+.archive-results button:focus-visible { outline: 2px solid var(--red); outline-offset: -2px; }
+.archive-results small { display: block; margin-top: 4px; color: #554f48; }
+.archive-results svg { flex: none; }
+.archive-search-field input:focus-visible { outline: none; }
+.archive-search-field input::placeholder { color: #645f57; }
+.archive-room .archive-group-index button { min-height: 44px; }
+.archive-controls, .archive-actions { scroll-margin-bottom: 160px; }
+@media (max-width: 680px) {
+  .archive-room-heading { gap: 8px; }
+  .archive-stage { min-height: 0; padding-block: 10px 16px; }
+  .archive-track { padding-block: 18px 10px; }
+  .archive-record-caption { grid-template-columns: minmax(25%, 1fr) minmax(0, 2fr); gap: 8px; overflow-wrap: anywhere; }
+  .archive-record-caption small { text-align: right; }
+  .archive-search { margin-top: 0; }
+}

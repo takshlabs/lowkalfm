@@ -44,7 +44,7 @@ export async function sanityFetch<Result>(query: string, options: { signal?: Abo
   const response = await fetch(url, {
     cache: "no-store",
     credentials: "omit",
-    signal: options.signal
+    signal: options.signal ? AbortSignal.any([options.signal, AbortSignal.timeout(15_000)]) : AbortSignal.timeout(15_000)
   });
   if (!response.ok) throw new Error(`Sanity request failed with ${response.status}`);
   const payload = await response.json() as { result?: Result };
@@ -52,7 +52,8 @@ export async function sanityFetch<Result>(query: string, options: { signal?: Abo
   return payload.result as Result;
 }
 
-export const storiesQuery = `*[_type == "editorialStory" && defined(publishedAt)] | order(publishedAt desc) {
+const publishedStory = '_type == "editorialStory" && defined(publishedAt) && defined(slug.current)';
+const storyFields = `
   "slug": slug.current,
   "type": coalesce(format, "Editorial"),
   title,
@@ -60,10 +61,21 @@ export const storiesQuery = `*[_type == "editorialStory" && defined(publishedAt)
   "byline": coalesce(authors[0]->name, byline, "Lowkal"),
   "imageUrl": coverImage.asset->url,
   "imageAlt": coalesce(coverImage.alt, title),
-  publishedAt,
+  publishedAt`;
+
+export const storySlugsQuery = `*[${publishedStory}].slug.current`;
+export const storiesQuery = `*[${publishedStory}] | order(publishedAt desc) {
+  ${storyFields},
   accent,
-  body[]{..., _type == "image" => { ..., "asset": asset-> }}
+  "text": pt::text(body)
 }`;
+
+export function storyQuery(slug: string) {
+  return `*[${publishedStory} && slug.current == ${JSON.stringify(slug)}][0]{
+    ${storyFields},
+    body[]{..., _type == "image" => { ..., "asset": asset->{url} }}
+  }`;
+}
 
 export const listenContentQuery = `{
   "mixes": *[_type == "mix" && published == true && parked != true] | order(releaseDate desc) {

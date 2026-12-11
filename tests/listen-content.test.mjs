@@ -10,7 +10,7 @@ function deferred() { let resolve, reject; const promise = new Promise((a, b) =>
 function harness() {
   const slots = []; let cursor = 0; let effects = []; let value;
   const requests = [];
-  const counter = deferred();
+  const counter = deferred(); const countUrls = [];
   const hook = (factory) => { const i = cursor++; slots[i] ??= factory(); return slots[i]; };
   const memo = (fn, deps) => { const slot = hook(() => ({})); if (!slot.deps || deps.some((item, i) => item !== slot.deps[i])) { slot.value = fn(); slot.deps = deps; } return slot.value; };
   const react = {
@@ -31,10 +31,10 @@ function harness() {
     if (id === '@/lib/content') return { soundRecords: [{ slug: 'old-unlisted' }], artistProfiles: [{ slug: 'old-artist' }], livePrograms: [{ slug: 'old-programme' }] };
     if (id === '@/lib/sanity') return { isSanityConfigured: true, listenContentQuery: 'query', sanityImageUrl: (value) => value, sanityFetch: () => { const request = deferred(); requests.push(request); return request.promise; } };
     throw new Error(id);
-  }, process: { env: { NODE_ENV: 'production' } }, window: { sessionStorage: { removeItem() {}, getItem: () => JSON.stringify({ savedAt: Date.now(), content: { mixes: [{ slug: 'cached-unlisted' }] } }) }, setTimeout: () => 1, clearTimeout() {}, setInterval: () => 2, clearInterval() {} }, document: { visibilityState: 'visible', addEventListener() {}, removeEventListener() {} }, AbortController, fetch: () => counter.promise });
+  }, process: { env: { NODE_ENV: 'production' } }, window: { sessionStorage: { removeItem() {}, getItem: () => JSON.stringify({ savedAt: Date.now(), content: { mixes: [{ slug: 'cached-unlisted' }] } }) }, setTimeout: () => 1, clearTimeout() {}, setInterval: () => 2, clearInterval() {} }, document: { visibilityState: 'visible', addEventListener() {}, removeEventListener() {} }, AbortController, AbortSignal, fetch: url => { countUrls.push(url); return counter.promise; } });
   const render = () => { cursor = 0; effects = []; compiled.exports.ListenContentProvider({ children: null }); effects.forEach((fn) => fn()); return value; };
   render();
-  return { render, requests, counter, get value() { return value; } };
+  return { render, requests, counter, countUrls, get value() { return value; } };
 }
 const flush = () => new Promise((resolve) => setImmediate(resolve));
 const mix = { slug: 'published', artwork: '/art.jpg', title: 'Published', series: 'Volume', releaseDate: '2026-09-01', format: 'volume', audioDeliveryUrl: 'https://audio.example/mix.mp3', showOnHome: false };
@@ -65,6 +65,10 @@ test('count updates keep catalogue references stable and optional field-note tag
   const records = h.value.records; const getRecord = h.value.getRecord; const artists = h.value.artists;
   assert.equal(records[0].showOnHome, false);
   assert.equal(artists[0].fieldNotes[0].tags.length, 0);
+  assert.equal(h.countUrls.length, 0);
+  h.value.watchCount("published");
+  h.value.watchCount("published");
+  assert.equal(h.countUrls.length, 1);
   h.counter.resolve({ ok: true, json: async () => ({ total: 123 }) }); await flush(); h.render();
   assert.equal(h.value.listenCounts.published, 123);
   assert.equal(h.value.records, records);

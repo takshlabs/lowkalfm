@@ -25,7 +25,7 @@ export function watchChat(onMessages: (messages: ChatMessage[]) => void, onStatu
   let connected = false;
   let needsRefresh = true;
   async function refresh() {
-    if (controller.signal.aborted) return;
+    if (controller.signal.aborted || document.visibilityState === "hidden") return;
     if (fetching) { queued = true; return; }
     fetching = true;
     try {
@@ -33,10 +33,11 @@ export function watchChat(onMessages: (messages: ChatMessage[]) => void, onStatu
       if (!result.ok) throw new Error("Room unavailable");
       const data = await result.json();
       if (controller.signal.aborted) return;
+      if (!Array.isArray(data.messages)) throw new Error("Room unavailable");
       onMessages(data.messages);
       needsRefresh = false;
       onStatus("");
-      if (!stream && data.events) {
+      if (!stream && data.events && typeof EventSource !== "undefined" && !document.hidden) {
         stream = new EventSource(data.events);
         stream.addEventListener("welcome", () => { connected = true; void refresh(); });
         stream.addEventListener("mutation", refresh);
@@ -50,7 +51,12 @@ export function watchChat(onMessages: (messages: ChatMessage[]) => void, onStatu
       if (queued) { queued = false; void refresh(); }
     }
   }
-  function visible() { if (document.visibilityState === "visible") void refresh(); }
+  function visible() {
+    if (document.visibilityState === "visible") { void refresh(); return; }
+    stream?.close();
+    stream = undefined;
+    connected = false;
+  }
   onStatus("Connecting…");
   void refresh();
   // Also repairs a missed event when the browser suspends a background tab.

@@ -9,8 +9,9 @@ import { AudioWaveform } from "@/components/AudioWaveform";
 import { SiteLink } from "@/components/SiteLink";
 import { UnderConstructionNote } from "@/components/UnderConstructionNote";
 import { formatTime, type SoundRecord } from "@/lib/content";
+import { sanityImageUrl } from "@/lib/sanity";
 import { sitePath } from "@/lib/site-path";
-import { formatMixListenCount, getMixListenCount } from "@/lib/mix-listens";
+import { MixListenCount } from "./MixListenCount";
 import { useAudio } from "./AudioProvider";
 import { useListenContent } from "./ListenContentProvider";
 
@@ -55,7 +56,7 @@ function ArtistFocusPlayer({ record }: { record: SoundRecord }) {
 
   return (
     <div className={`artist-focus-player${playing ? " is-playing" : ""}`}>
-      <span className="artist-focus-player-art"><Image src={record.artwork} alt="" fill sizes="88px" /></span>
+      <span className="artist-focus-player-art"><Image src={sanityImageUrl(record.artwork, 192)} alt="" fill sizes="88px" /></span>
       <button type="button" onClick={() => isActive ? togglePlayback() : playRecord(record.slug)} aria-label={`${playing ? "Pause" : "Play"} ${record.title}`}>
         {playing ? <Pause className="lowkal-icon" aria-hidden="true" /> : <Play className="lowkal-icon" aria-hidden="true" />}
       </button>
@@ -81,7 +82,7 @@ function ArtistFocusPlayer({ record }: { record: SoundRecord }) {
 
 export function ArtistsDirectory() {
   const pathname = usePathname();
-  const { artists, records, listenCounts } = useListenContent();
+  const { artists, records } = useListenContent();
   const slug = profilePathSlug(pathname);
   const artist = slug ? artists.find((item) => item.slug === slug) : undefined;
 
@@ -126,8 +127,8 @@ export function ArtistsDirectory() {
               {artistMixes.map((record, index) => (
                 <article className="artist-mix-card" key={record.slug}>
                   <span className="artist-mix-index">LKL—{String(index + 1).padStart(2, "0")}</span>
-                  <span className="artist-mix-art"><Image src={record.artwork} alt="" fill sizes="140px" /></span>
-                  <div><small>{record.series}</small><strong>{record.title}</strong><em>{record.date} / {record.genres.slice(0, 2).join(" · ")}</em><span className="mix-listen-count" aria-label={`${listenCounts[record.slug] ?? getMixListenCount(record.slug, record.listenCount)} plays`}><i aria-hidden="true" />{formatMixListenCount(listenCounts[record.slug] ?? getMixListenCount(record.slug, record.listenCount))} plays</span></div>
+                  <span className="artist-mix-art"><Image src={sanityImageUrl(record.artwork, 320)} alt="" fill sizes="140px" /></span>
+                  <div><small>{record.series}</small><strong>{record.title}</strong><em>{record.date} / {record.genres.slice(0, 2).join(" · ")}</em><MixListenCount record={record} /></div>
                   <span className="artist-mix-actions">
                     <SiteLink href={sitePath(`/listen/archive/${encodeURIComponent(record.slug)}`)} aria-label={`Open ${record.title} in the Archive`}><ArrowUpRight className="lowkal-icon" aria-hidden="true" /></SiteLink>
                     <MixShareButton slug={record.slug} title={record.title} variant="artist" />
@@ -137,7 +138,7 @@ export function ArtistsDirectory() {
               {artist.externalMixes.map((mix, index) => (
                 <a className="artist-mix-card artist-mix-card--external" href={mix.url} target="_blank" rel="noreferrer" key={`${mix.url}-${index}`}>
                   <span className="artist-mix-index">EXT—{String(index + 1).padStart(2, "0")}</span>
-                  {mix.artwork ? <span className="artist-mix-art"><Image src={mix.artwork} alt="" fill sizes="140px" /></span> : <span className="artist-mix-art artist-mix-art--type">{mix.platform.slice(0, 2)}</span>}
+                  {mix.artwork ? <span className="artist-mix-art"><Image src={sanityImageUrl(mix.artwork, 320)} alt="" fill sizes="140px" /></span> : <span className="artist-mix-art artist-mix-art--type">{mix.platform.slice(0, 2)}</span>}
                   <div><small>{mix.platform}</small><strong>{mix.title}</strong><em>{mix.note || "External transmission"}</em></div>
                   <ArrowUpRight className="lowkal-icon" aria-hidden="true" />
                 </a>
@@ -156,7 +157,7 @@ export function ArtistsDirectory() {
                   <article className="artist-production-card" key={`${production.title}-${index}`}>
                     <div className="artist-production-label"><span>{production.releaseType}</span><span>{production.year || "—"}</span></div>
                     <h3>{production.title}</h3>
-                    {production.artwork ? <span className="artist-production-art"><Image src={production.artwork} alt="" fill sizes="(max-width: 760px) 100vw, 42vw" /></span> : null}
+                    {production.artwork ? <span className="artist-production-art"><Image src={sanityImageUrl(production.artwork)} alt="" fill sizes="(max-width: 760px) 100vw, 42vw" /></span> : null}
                     {embedUrl ? <iframe src={embedUrl} title={`Spotify player for ${production.title}`} width="100%" height="152" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy" /> : null}
                     {production.externalUrl ? <a href={production.externalUrl} target="_blank" rel="noreferrer">Open release <ArrowUpRight className="lowkal-icon" aria-hidden="true" /></a> : null}
                   </article>
@@ -195,7 +196,7 @@ export function ArtistsDirectory() {
         {artists.map((item, index) => (
           <SiteLink href={sitePath(`/artists/${item.slug}`)} className="artist-directory-card" key={item.slug}>
             <span className="artist-directory-index">[{String(index + 1).padStart(2, "0")}] {item.relationship}</span>
-            {item.portrait ? <span className="artist-directory-image"><Image src={item.portrait} alt="" fill sizes="(max-width: 760px) 90vw, 24vw" /></span> : <span className="artist-directory-monogram" aria-hidden="true">{item.name.slice(0, 2)}</span>}
+            {item.portrait ? <span className="artist-directory-image"><Image src={sanityImageUrl(item.portrait, 840)} alt="" fill sizes="(max-width: 760px) 90vw, 24vw" /></span> : <span className="artist-directory-monogram" aria-hidden="true">{item.name.slice(0, 2)}</span>}
             <strong>{item.name}</strong><p>{item.shortBio || "Profile information will be added soon."}</p>
           </SiteLink>
         ))}

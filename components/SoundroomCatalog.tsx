@@ -3,13 +3,15 @@
 import Image from "next/image";
 import { ArrowLeft, ArrowRight, Pause, Play } from "lucide-react";
 import { useSearchParams } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { formatTime, SoundRecord } from "@/lib/content";
 import { sortMixesForPlacement } from "@/lib/listen-order";
 import { sitePath } from "@/lib/site-path";
+import { ArchiveSearch } from "./ArchiveSearch";
+import { sanityImageUrl } from "@/lib/sanity";
 import { ArchiveAtmosphere } from "./ArchiveAtmosphere";
 import { MixShareButton } from "./MixShareButton";
-import { useAudio } from "./AudioProvider";
+import { useAudioControls } from "./AudioProvider";
 import { useListenContent } from "./ListenContentProvider";
 
 type ArchiveGroup = {
@@ -58,12 +60,13 @@ function mixPath(slug: string) {
 
 function LoadedSoundroomCatalog({ initialMixSlug, autoplay = false }: { initialMixSlug?: string; autoplay?: boolean } = {}) {
   const { records } = useListenContent();
-  const archiveRecords = sortMixesForPlacement(records.filter((record) => record.showInArchive), "archiveOrder");
+  const archiveRecords = useMemo(() => sortMixesForPlacement(records.filter(record => record.showInArchive), "archiveOrder"), [records]);
   const searchParams = useSearchParams();
   const requestedSlug = initialMixSlug ?? searchParams.get("mix");
   const [selectedSlug, setSelectedSlug] = useState<string | null>(() => requestedSlug);
+  const playedLink = useRef<string | null>(null);
   const recordRefs = useRef(new Map<string, HTMLButtonElement>());
-  const { activeRecord, isPlaying, isLoading, error, retryPlayback, playRecord, togglePlayback } = useAudio();
+  const { activeRecord, isPlaying, isLoading, error, retryPlayback, playRecord, togglePlayback } = useAudioControls();
   const selectedIndex = Math.max(0, archiveRecords.findIndex((record) => record.slug === (selectedSlug ?? activeRecord.slug)));
   const selected = archiveRecords[selectedIndex] ?? archiveRecords[0];
   const group = getGroup(selected);
@@ -81,12 +84,14 @@ function LoadedSoundroomCatalog({ initialMixSlug, autoplay = false }: { initialM
 
   useEffect(() => {
     if (!autoplay || !initialMixSlug || selected.slug !== initialMixSlug || !selected.playback) return;
+    if (playedLink.current === initialMixSlug) return;
+    playedLink.current = initialMixSlug;
     playRecord(selected.slug, true);
   }, [autoplay, initialMixSlug, playRecord, selected.playback, selected.slug]);
 
   const selectRecord = (slug: string) => {
     setSelectedSlug(slug);
-    if (typeof window !== "undefined") window.history.replaceState(null, "", mixPath(slug));
+    if (typeof window !== "undefined") window.history.replaceState(window.history.state, "", mixPath(slug));
   };
 
   const move = (direction: -1 | 1) => {
@@ -115,28 +120,34 @@ function LoadedSoundroomCatalog({ initialMixSlug, autoplay = false }: { initialM
           <p className="archive-room-index">AR — {String(archiveRecords.length).padStart(2, "0")}</p>
         </div>
 
-        <nav className="archive-group-index" aria-label="Archive catalogues">
-          {archiveGroups.map((item) => {
-            const count = archiveRecords.filter(item.includes).length;
-            const isActive = item.id === group.id;
-            return (
-              <button
-                type="button"
-                aria-pressed={isActive}
-                disabled={count === 0}
-                key={item.id}
-                onClick={() => {
-                  const firstRecord = archiveRecords.find(item.includes);
-                  if (firstRecord) selectRecord(firstRecord.slug);
-                }}
-              >
-                <span className="archive-nav-mark" aria-hidden="true" />
-                <span>{item.shortLabel}</span>
-                <small>[{count}]</small>
-              </button>
-            );
-          })}
-        </nav>
+        <div className="archive-browser">
+          <nav className="archive-group-index" aria-label="Archive catalogues">
+            {archiveGroups.map((item) => {
+              const count = archiveRecords.filter(item.includes).length;
+              const isActive = item.id === group.id;
+              return (
+                <button
+                  type="button"
+                  aria-pressed={isActive}
+                  disabled={count === 0}
+                  key={item.id}
+                  onClick={() => {
+                    const firstRecord = archiveRecords.find(item.includes);
+                    if (firstRecord) selectRecord(firstRecord.slug);
+                  }}
+                >
+                  <span className="archive-nav-mark" aria-hidden="true" />
+                  <span>{item.shortLabel}</span>
+                  <small>[{count}]</small>
+                </button>
+              );
+            })}
+          </nav>
+          <ArchiveSearch records={archiveRecords} onSelect={slug => {
+            selectRecord(slug);
+            recordRefs.current.get(slug)?.focus();
+          }} />
+        </div>
       </header>
 
       <div className="archive-stage">
@@ -171,7 +182,7 @@ function LoadedSoundroomCatalog({ initialMixSlug, autoplay = false }: { initialM
                   <span className="archive-record-tab">{record.title}</span>
                   <span className="archive-vinyl">
                     <span className="archive-vinyl-label">
-                      <Image src={record.artwork} alt="" fill sizes="96px" />
+                      <Image src={sanityImageUrl(record.artwork, 240)} alt="" fill sizes="96px" />
                     </span>
                   </span>
                 </span>
@@ -195,7 +206,10 @@ function LoadedSoundroomCatalog({ initialMixSlug, autoplay = false }: { initialM
         <div className="archive-desk-group">
           <span><i aria-hidden="true" /> Catalogue {group.number}</span>
           <p>{group.description}</p>
-          {!selectedIsActive ? <button type="button" className="archive-return" onClick={() => setSelectedSlug(null)}>Return to current record</button> : null}
+          {!selectedIsActive && archiveRecords.some(record => record.slug === activeRecord.slug) ? <button type="button" className="archive-return" onClick={() => {
+            setSelectedSlug(null);
+            if (typeof window !== "undefined") window.history.replaceState(window.history.state, "", sitePath("/listen/archive"));
+          }}>Return to current record</button> : null}
           <p className="archive-playback-note">{selectedIsActive ? error ?? (isLoading ? "Loading audio…" : isPlaying ? "Playing across Lowkal" : "Current record · paused") : "Browse freely. Your current record stays in the mini-player."}</p>
         </div>
 
@@ -229,7 +243,7 @@ function LoadedSoundroomCatalog({ initialMixSlug, autoplay = false }: { initialM
 export function SoundroomCatalog(props: { initialMixSlug?: string; autoplay?: boolean } = {}) {
   const { records, isLoading, error, refresh } = useListenContent();
   if (isLoading) return <p role="status">Loading records…</p>;
-  if (error) return <div role="alert"><p>{error}</p><button type="button" onClick={refresh}>Try again</button></div>;
+  if (error && !records.length) return <div role="alert"><p>{error}</p><button type="button" onClick={refresh}>Try again</button></div>;
   const listed = records.filter((record) => record.showInArchive);
   if (!listed.length) return <p>No records are available.</p>;
   if (props.initialMixSlug && !listed.some((record) => record.slug === props.initialMixSlug)) return <p>This record is not available.</p>;

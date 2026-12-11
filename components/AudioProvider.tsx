@@ -58,6 +58,8 @@ type YouTubeWindow = Window & typeof globalThis & {
   onYouTubeIframeAPIReady?: () => void;
 };
 
+type AudioControls = Omit<AudioContextValue, "currentTime"> & { getCurrentTime: () => number };
+const AudioControlsContext = createContext<AudioControls | null>(null);
 const AudioContext = createContext<AudioContextValue | null>(null);
 let youtubeApiPromise: Promise<YouTubeApi> | null = null;
 
@@ -195,11 +197,13 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
   const youtubeId = playback?.provider === "youtube" ? playback.videoId : undefined;
   const isYouTubeSource = playback?.provider === "youtube";
   const activeSourceKey = playbackSourceKey(activeRecord);
-  const canonicalQueue = useMemo(() => playableRecords.filter((record, index, items) => items.findIndex((item) => item.slug === record.slug) === index).map((record) => record.slug), [playableRecords]);
+  const canonicalQueue = useMemo(() => Array.from(new Set(playableRecords.map(record => record.slug))), [playableRecords]);
   const [queueOrder, setQueueOrder] = useState(() => canonicalQueue);
-  const activeQueue = useMemo(() => isShuffled
-    ? [...queueOrder.filter((slug) => canonicalQueue.includes(slug)), ...canonicalQueue.filter((slug) => !queueOrder.includes(slug))]
-    : canonicalQueue, [canonicalQueue, isShuffled, queueOrder]);
+  const activeQueue = useMemo(() => {
+    if (!isShuffled) return canonicalQueue;
+    const remaining = new Set(canonicalQueue);
+    return queueOrder.filter(slug => remaining.delete(slug)).concat(Array.from(remaining));
+  }, [canonicalQueue, isShuffled, queueOrder]);
   const stateRef = useRef({ activeSlug: activeRecord.slug, currentTime, duration, isPlaying, isReady, isLoading, error, volume, isMuted, isShuffled, repeatMode, sleepTimer });
 
   const isCurrentNativeEvent = useCallback((audio: HTMLAudioElement, sourceKey: string) => audioRef.current === audio && sourceKeyRef.current === sourceKey, []);
@@ -811,10 +815,13 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
     return () => window.removeEventListener("message", handleMessage);
   }, [cycleRepeatMode, pauseMedia, playMedia, playNext, playPrevious, playRecord, postState, retryPlayback, seek, seekBy, setSleepTimer, setVolume, toggleMuted, togglePlayback, toggleShuffle]);
 
-  const value = useMemo<AudioContextValue>(() => ({ activeRecord, currentTime, duration, isPlaying, isReady, isLoading, error, retryPlayback, volume, isMuted, isShuffled, repeatMode, sleepTimer, sleepTimerMinutes: typeof sleepTimer === "number" ? sleepTimer : null, isExternalMediaPlaying, playRecord, togglePlayback, playNext, playPrevious, seek, seekBy, setVolume, toggleMuted, toggleShuffle, cycleRepeatMode, setSleepTimer }), [activeRecord, currentTime, duration, isPlaying, isReady, isLoading, error, retryPlayback, volume, isMuted, isShuffled, repeatMode, sleepTimer, isExternalMediaPlaying, playRecord, togglePlayback, playNext, playPrevious, seek, seekBy, setVolume, toggleMuted, toggleShuffle, cycleRepeatMode, setSleepTimer]);
+  // Only the progress displays need updates on every media time event.
+  const getCurrentTime = useCallback(() => currentTimeRef.current, []);
+  const controls = useMemo<AudioControls>(() => ({ getCurrentTime, activeRecord, duration, isPlaying, isReady, isLoading, error, retryPlayback, volume, isMuted, isShuffled, repeatMode, sleepTimer, sleepTimerMinutes: typeof sleepTimer === "number" ? sleepTimer : null, isExternalMediaPlaying, playRecord, togglePlayback, playNext, playPrevious, seek, seekBy, setVolume, toggleMuted, toggleShuffle, cycleRepeatMode, setSleepTimer }), [getCurrentTime, activeRecord, duration, isPlaying, isReady, isLoading, error, retryPlayback, volume, isMuted, isShuffled, repeatMode, sleepTimer, isExternalMediaPlaying, playRecord, togglePlayback, playNext, playPrevious, seek, seekBy, setVolume, toggleMuted, toggleShuffle, cycleRepeatMode, setSleepTimer]);
+  const value = useMemo(() => ({ ...controls, currentTime }), [controls, currentTime]);
   return (
     <AudioContext.Provider value={value}>
-      {children}
+      <AudioControlsContext.Provider value={controls}>{children}</AudioControlsContext.Provider>
       {cloudflareUrl ? (
         <audio key={`${activeRecord.slug}:${cloudflareUrl}`} ref={bindAudio} className="audio-engine" preload="metadata" onLoadedMetadata={onLoadedMetadata}
           onTimeUpdate={(event) => {
@@ -872,6 +879,12 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
       ) : null}
     </AudioContext.Provider>
   );
+}
+
+export function useAudioControls() {
+  const controls = useContext(AudioControlsContext);
+  if (!controls) throw new Error("useAudioControls must be used inside AudioProvider");
+  return controls;
 }
 
 export function useAudio() {

@@ -59,6 +59,7 @@ type ListenContentValue = {
   getRecord: (slug: string) => SoundRecord | undefined;
   getArtist: (slug: string) => ArtistProfile | undefined;
   listenCounts: Record<string, number>;
+  watchCount: (slug: string) => () => void;
   beginListen: (record: SoundRecord) => Promise<string | null>;
   recordListen: (record: SoundRecord, ticket: string) => void;
 };
@@ -69,9 +70,11 @@ const ListenContentContext = createContext<ListenContentValue | null>(null);
 const LISTEN_COUNTS_URL = "https://lowkal-audio-sync.lowkal-audio-737a.workers.dev/listen-counts";
 const VISITOR_KEY = "lowkal:listen-visitor:v1";
 
+const dateFormat = new Intl.DateTimeFormat("en-GB", { day: "2-digit", month: "short", year: "numeric", timeZone: "UTC" });
+
 function formatDate(dateISO: string) {
   const date = new Date(`${dateISO}T00:00:00Z`);
-  return Number.isNaN(date.valueOf()) ? dateISO : new Intl.DateTimeFormat("en-GB", { day: "2-digit", month: "short", year: "numeric", timeZone: "UTC" }).format(date);
+  return Number.isNaN(date.valueOf()) ? dateISO : dateFormat.format(date);
 }
 
 function mapMix(mix: SanityMix): SoundRecord | null {
@@ -130,44 +133,68 @@ export function ListenContentProvider({ children }: { children: React.ReactNode 
     // Remove snapshots from older releases. Never render a saved CMS catalogue.
     try { window.sessionStorage.removeItem("lowkal:listen-content:v1"); } catch { /* Storage is optional. */ }
     const controller = new AbortController();
-    const timeout = window.setTimeout(() => controller.abort(), 15_000);
     sanityFetch<SanityListenContent>(listenContentQuery, { signal: controller.signal })
       .then((result) => {
         if (!active) return;
         setContent((previous) => JSON.stringify(previous) === JSON.stringify(result) ? previous : result);
-        window.clearTimeout(timeout);
         setError(null);
       })
-      .catch(() => { window.clearTimeout(timeout); if (active) setError("Cannot load the records. Try again."); });
-    return () => { active = false; window.clearTimeout(timeout); controller.abort(); };
+      .catch(() => { if (active) setError("Cannot load the records. Try again."); });
+    return () => { active = false; controller.abort(); };
   }, [refreshKey]);
 
-  useEffect(() => {
-    const handleVisibility = () => { if (document.visibilityState === "visible") refresh(); };
-    document.addEventListener("visibilitychange", handleVisibility);
-    const timer = window.setInterval(() => { if (document.visibilityState === "visible") refresh(); }, 300_000);
-    return () => { document.removeEventListener("visibilitychange", handleVisibility); window.clearInterval(timer); };
-  }, [refresh]);
+  // The catalogue already contains saved totals. Refresh only counters in view.
+  const nextCheck = useRef(new Map<string, number>());
+  const mergeCount = useCallback((slug: string, total: number) => {
+    if (!Number.isSafeInteger(total) || total < 0) return;
+    setListenCounts(current => (current[slug] ?? -1) >= total ? current : { ...current, [slug]: total });
+  }, []);
+
+  const refreshCount = useCallback(async (slug: string) => {
+    if (!isSanityConfigured || !slug || document.visibilityState !== "visible") return;
+    const now = Date.now();
+    if ((nextCheck.current.get(slug) ?? 0) > now) return;
+    nextCheck.current.set(slug, now + 300_000);
+    try {
+      const response = await fetch(`${LISTEN_COUNTS_URL}?mix=${encodeURIComponent(slug)}`, { signal: AbortSignal.timeout(12_000) });
+      if (!response.ok) throw new Error("Count unavailable");
+      const result = await response.json() as { total: number };
+      mergeCount(slug, result.total);
+    } catch {
+      // Leave the saved total in place and allow an earlier retry.
+      nextCheck.current.set(slug, Date.now() + 30_000);
+    }
+  }, [mergeCount]);
+
+  const visibleCounts = useRef(new Map<string, number>());
+  const watchCount = useCallback((slug: string) => {
+    const visible = visibleCounts.current;
+    visible.set(slug, (visible.get(slug) ?? 0) + 1);
+    void refreshCount(slug);
+    return () => {
+      const remaining = (visible.get(slug) ?? 1) - 1;
+      if (remaining) visible.set(slug, remaining);
+      else visible.delete(slug);
+    };
+  }, [refreshCount]);
 
   useEffect(() => {
-    const controller = new AbortController();
-    const mixes = content?.mixes?.map((mix) => mix.slug) ?? [];
-    for (const slug of mixes) {
-      if (!slug) continue;
-      fetch(`${LISTEN_COUNTS_URL}?mix=${encodeURIComponent(slug)}`, { signal: controller.signal })
-        .then((response) => response.ok ? response.json() as Promise<{ total: number }> : null)
-        .then((result) => { if (result && Number.isSafeInteger(result.total)) setListenCounts((current) => ({ ...current, [slug]: Math.max(current[slug] ?? 0, result.total) })); })
-        .catch(() => { /* Show the published baseline if counts are unavailable. */ });
+    function update() {
+      if (document.visibilityState !== "visible") return;
+      refresh();
+      visibleCounts.current.forEach((_, slug) => { void refreshCount(slug); });
     }
-    return () => controller.abort();
-  }, [content, refreshKey]);
+    document.addEventListener("visibilitychange", update);
+    const timer = window.setInterval(update, 300_000);
+    return () => { document.removeEventListener("visibilitychange", update); window.clearInterval(timer); };
+  }, [refresh, refreshCount]);
 
   const beginListen = useCallback(async (record: SoundRecord) => {
     if (record.playback?.provider !== "cloudflare" || countedMixesRef.current.has(`${record.slug}:${Math.floor(Date.now() / 86_400_000)}`)) return null;
     let visitorToken: string | null = null;
     try { visitorToken = window.localStorage.getItem(VISITOR_KEY); } catch { /* Storage is optional. */ }
     try {
-      const response = await fetch(LISTEN_COUNTS_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "start", mix: record.slug, visitorToken }) });
+      const response = await fetch(LISTEN_COUNTS_URL, { method: "POST", signal: AbortSignal.timeout(15_000), headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "start", mix: record.slug, visitorToken }) });
       if (!response.ok) return null;
       const result = await response.json() as { visitorToken: string; ticket: string };
       try { window.localStorage.setItem(VISITOR_KEY, result.visitorToken); } catch { /* Storage is optional. */ }
@@ -180,12 +207,14 @@ export function ListenContentProvider({ children }: { children: React.ReactNode 
     const listenKey = `${record.slug}:${Math.floor(Date.now() / 86_400_000)}`;
     if (countedMixesRef.current.has(listenKey)) return;
     countedMixesRef.current.add(listenKey);
-    fetch(LISTEN_COUNTS_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "listen", mix: record.slug, ticket }) })
+    fetch(LISTEN_COUNTS_URL, { method: "POST", signal: AbortSignal.timeout(15_000), headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "listen", mix: record.slug, ticket }) })
       .then((response) => { if (!response.ok) throw new Error("Listen was not saved"); return response.json() as Promise<{ total: number }>; })
-      .then((result) => { if (result && Number.isSafeInteger(result.total)) setListenCounts((current) => ({ ...current, [record.slug]: Math.max(current[record.slug] ?? 0, result.total) })); })
+      .then(result => {
+        mergeCount(record.slug, result.total);
+        track("mix_listen", { mix: record.slug, series: record.series });
+      })
       .catch(() => { countedMixesRef.current.delete(listenKey); });
-    track("mix_listen", { mix: record.slug, series: record.series });
-  }, []);
+  }, [mergeCount]);
 
   const catalogue = useMemo(() => {
     const fetchedRecords = content?.mixes?.map(mapMix).filter((record): record is SoundRecord => Boolean(record)) ?? [];
@@ -211,16 +240,18 @@ export function ListenContentProvider({ children }: { children: React.ReactNode 
       productions: artist.productions ?? [],
       fieldNotes: (artist.fieldNotes ?? []).map((note) => ({ ...note, tags: note.tags ?? [] }))
     })) : useLocalCatalogue ? artistProfiles : [];
+    const recordsBySlug = new Map(records.map(record => [record.slug, record]));
+    const artistsBySlug = new Map(artists.map(artist => [artist.slug, artist]));
     return {
       records,
       programmes,
       artists,
-      getRecord: (slug: string) => records.find((record) => record.slug === slug),
-      getArtist: (slug: string) => artists.find((artist) => artist.slug === slug),
+      getRecord: (slug: string) => recordsBySlug.get(slug),
+      getArtist: (slug: string) => artistsBySlug.get(slug),
     };
   }, [content]);
 
-  const value = useMemo<ListenContentValue>(() => ({ ...catalogue, listenCounts, beginListen, recordListen, isLoading: isSanityConfigured && !content && !error, error, refresh }), [catalogue, listenCounts, beginListen, recordListen, content, error, refresh]);
+  const value = useMemo<ListenContentValue>(() => ({ ...catalogue, listenCounts, watchCount, beginListen, recordListen, isLoading: isSanityConfigured && !content && !error, error, refresh }), [catalogue, listenCounts, watchCount, beginListen, recordListen, content, error, refresh]);
 
   return <ListenContentContext.Provider value={value}>{children}</ListenContentContext.Provider>;
 }

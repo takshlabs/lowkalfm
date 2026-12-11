@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { PLAYBACK_ACTIVITY_STORAGE_KEY } from "@/lib/audio-playback";
-import { useAudio } from "./AudioProvider";
+import { useAudioControls } from "./AudioProvider";
 
 function hasSharedPlaybackActivity() {
   try {
@@ -14,7 +14,7 @@ function hasSharedPlaybackActivity() {
 }
 
 export function PwaLifecycle() {
-  const { isPlaying, isLoading, isExternalMediaPlaying } = useAudio();
+  const { isPlaying, isLoading, isExternalMediaPlaying } = useAudioControls();
   const playbackActive = isPlaying || isLoading || isExternalMediaPlaying;
   const playbackActiveRef = useRef(playbackActive);
 

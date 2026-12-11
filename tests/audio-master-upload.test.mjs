@@ -89,3 +89,32 @@ test("a lost completion response can repeat completion without resending audio",
     assert.equal(completions, 4);
   } finally { globalThis.fetch = original; }
 });
+
+test("cancel before upload does not create a Sanity permit", async () => {
+  let created = false;
+  const signal = AbortSignal.abort();
+  await assert.rejects(uploadAudioMaster({ create: async () => { created = true; } }, file, { ...options(fixture()), signal }), { name: "AbortError" });
+  assert.equal(created, false);
+});
+
+test("an expired non-JSON response clears the checkpoint without retrying", async t => {
+  const storage = fixture();
+  const calls = [];
+  t.mock.method(globalThis, "fetch", async url => {
+    calls.push(url);
+    if (url.endsWith("/start")) return Response.json({ token: "ticket", partBytes });
+    return new Response("Expired", { status: 401 });
+  });
+  await assert.rejects(uploadAudioMaster(client, file, options(storage)), /401/);
+  assert.equal(calls.length, 2);
+  assert.equal(storage.getItem(), undefined);
+});
+
+test("invalid part receipts cannot advance a saved upload", async t => {
+  const storage = fixture();
+  t.mock.method(globalThis, "fetch", async url => url.endsWith("/start")
+    ? Response.json({ token: "ticket", partBytes })
+    : Response.json({ partNumber: 2, etag: "wrong-part" }));
+  await assert.rejects(uploadAudioMaster(client, file, options(storage)), /receipt/);
+  assert.deepEqual(JSON.parse(storage.getItem()).parts, []);
+});

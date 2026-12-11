@@ -18,10 +18,10 @@ export function HorizontalContentRail({ ariaLabel, className, children }: Horizo
     if (!rail) return;
 
     const maxScrollLeft = Math.max(0, rail.scrollWidth - rail.clientWidth);
-    setScrollState({
-      canGoBack: rail.scrollLeft > 1,
-      canGoForward: rail.scrollLeft < maxScrollLeft - 1
-    });
+    const canGoBack = rail.scrollLeft > 1;
+    const canGoForward = rail.scrollLeft < maxScrollLeft - 1;
+    setScrollState(current => current.canGoBack === canGoBack && current.canGoForward === canGoForward
+      ? current : { canGoBack, canGoForward });
   }, []);
 
   useEffect(() => {

@@ -25,7 +25,7 @@ type SanityStory = {
   title: string;
   deck: string;
   byline: string;
-  body?: Array<{ children?: Array<{ text?: string }> }>;
+  text?: string | null;
   accent?: string | null;
   imageUrl?: string | null;
   imageAlt?: string | null;
@@ -33,7 +33,7 @@ type SanityStory = {
 };
 
 function toStory(post: SanityStory): Story {
-  const words = (post.body ?? []).flatMap((block) => block.children ?? []).map((child) => child.text ?? "").join(" ").trim().split(/\s+/).filter(Boolean).length;
+  const words = (post.text ?? "").trim().split(/\s+/).filter(Boolean).length;
   return {
     slug: post.slug,
     type: post.type,
@@ -49,18 +49,24 @@ function toStory(post: SanityStory): Story {
 }
 
 export function ReadFeed({ fallback }: { fallback: Story[] }) {
-  const [stories, setStories] = useState(fallback);
+  const [stories, setStories] = useState<Story[] | null>(isSanityConfigured ? null : fallback);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     if (!isSanityConfigured) return;
     const controller = new AbortController();
-    const timer = window.setTimeout(() => {
-      void sanityFetch<SanityStory[]>(storiesQuery, { signal: controller.signal })
-        .then((posts) => setStories(posts.map(toStory)))
-        .catch(() => undefined);
-    }, 0);
-    return () => { controller.abort(); window.clearTimeout(timer); };
-  }, []);
+    void sanityFetch<SanityStory[]>(storiesQuery, { signal: controller.signal })
+      .then(posts => { if (!controller.signal.aborted) setStories(posts.map(toStory)); })
+      .catch(() => { if (!controller.signal.aborted) setFailed(true); });
+    return () => controller.abort();
+  }, [attempt]);
+
+  if (failed) return <p className="reader-status" role="alert">Cannot load stories. <button type="button" onClick={() => {
+    setFailed(false);
+    setAttempt(value => value + 1);
+  }}>Try again</button></p>;
+  if (!stories) return <p className="reader-status" role="status">Loading stories…</p>;
 
   return (
     <section className="read-stream" aria-label="Latest stories">

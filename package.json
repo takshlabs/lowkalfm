@@ -21,15 +21,15 @@
   "dependencies": {
     "@portabletext/react": "8.0.1",
     "@portabletext/types": "4.0.2",
-    "@sanity/client": "8.9.0",
-    "@sanity/ui": "4.3.0",
+    "@sanity/client": "8.18.0",
+    "@sanity/ui": "4.4.16",
     "@vercel/analytics": "2.0.1",
     "@vercel/speed-insights": "2.0.0",
     "lucide-react": "1.37.0",
     "mediabunny": "1.66.5",
-    "react": "19.2.9",
-    "react-dom": "19.2.9",
-    "sanity": "6.17.0"
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "sanity": "6.28.2"
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "1.62.3",
@@ -46,7 +46,7 @@
     "eslint-plugin-react": "7.37.5",
     "eslint-plugin-react-hooks": "7.1.1",
     "globals": "16.4.0",
-    "react-server-dom-webpack": "19.2.9",
+    "react-server-dom-webpack": "19.3.1",
     "typescript": "5.9.3",
     "typescript-eslint": "8.68.0",
     "vinext": "1.0.0-beta.8",

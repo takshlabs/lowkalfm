@@ -35,5 +35,5 @@ test("mix selection replaces the address with the stable share route", async () 
   const catalog = await source("components/SoundroomCatalog.tsx");
 
   assert.match(catalog, /`\/listen\/archive\/\$\{encodeURIComponent\(slug\)\}`/);
-  assert.match(catalog, /window\.history\.replaceState\(null, "", mixPath\(slug\)\)/);
+  assert.match(catalog, /window\.history\.replaceState\(window\.history\.state, "", mixPath\(slug\)\)/);
 });

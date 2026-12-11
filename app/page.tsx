@@ -24,9 +24,9 @@ export default function Home() {
       </section>
 
       <nav className="home-channel-row" aria-label="Lowkal channels">
-        <SiteLink href={sitePath("/listen")}><span className="channel-index">01</span><span className="channel-spectrum" aria-hidden="true"><b /></span><strong>Listen</strong><small>Soundroom · 93.5</small><i aria-hidden="true">↗</i></SiteLink>
+        <SiteLink href={sitePath("/listen")}><span className="channel-index">01</span><span className="channel-spectrum" aria-hidden="true"><b /></span><strong>Listen</strong><small>Mixes and sets</small><i aria-hidden="true">↗</i></SiteLink>
         <SiteLink href={sitePath("/read")}><span className="channel-index">02</span><span className="channel-spectrum" aria-hidden="true"><b /></span><strong>Read</strong><small>City journal · BLR</small><i aria-hidden="true">↗</i></SiteLink>
-        <SiteLink href={sitePath("/go-out")}><span className="channel-index">03</span><span className="channel-spectrum" aria-hidden="true"><b /></span><strong>Go out</strong><small>Local signal · Tonight</small><i aria-hidden="true">↗</i></SiteLink>
+        <SiteLink href={sitePath("/go-out")}><span className="channel-index">03</span><span className="channel-spectrum" aria-hidden="true"><b /></span><strong>Go out</strong><small>Bengaluru guide</small><i aria-hidden="true">↗</i></SiteLink>
         <SiteLink href={sitePath("/listen/archive")}><span className="channel-index">AR</span><span className="channel-spectrum" aria-hidden="true"><b /></span><strong>Archive</strong><small>Recorded in Bengaluru</small><i aria-hidden="true">↗</i></SiteLink>
       </nav>
 
@@ -42,7 +42,7 @@ export default function Home() {
         <HorizontalContentRail className="city-card-row" ariaLabel="City notes">
           <SiteLink className="city-card" href={sitePath("/read")}>
             <MediaFrame variant="editorial" frameClassName="city-card-frame" src={sitePath("/art/eye-in-hand.jpg")} alt="Green collage of a face, hands, and painted eyes" fill sizes="(max-width: 760px) 88vw, 31vw" />
-            <div><span>Journal · 02</span><h3>Stories behind the signal.</h3><p>Read the room ↗</p></div>
+            <div><span>Journal · 02</span><h3>Stories behind the sets.</h3><p>Read the room ↗</p></div>
           </SiteLink>
           <SiteLink className="city-card" href={sitePath("/go-out")}>
             <MediaFrame variant="editorial" frameClassName="city-card-frame" src={sitePath("/art/ember-bloom.jpg")} alt="Red and orange flower emerging from a dark field" fill sizes="(max-width: 760px) 88vw, 31vw" />

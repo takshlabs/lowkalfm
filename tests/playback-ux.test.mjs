@@ -22,16 +22,17 @@ function mount(name, overrides = {}) {
   new Function("require", "module", "exports", code)((id) => {
     if (id === "react") return react;
     if (id === "react/jsx-runtime") return { jsx, jsxs: jsx };
-    if (id.endsWith("AudioProvider")) return { useAudio: () => audio };
+    if (id.endsWith("AudioProvider")) return { useAudio: () => audio, useAudioControls: () => audio };
     if (id.endsWith("ListenContentProvider")) return { useListenContent: () => ({ records }) };
     if (id === "next/navigation") return { usePathname: () => "/listen/archive", useSearchParams: () => new URLSearchParams(overrides.search ?? "") };
     if (id.endsWith("site-chrome")) return { isUnlistedPath: () => false };
     if (id.endsWith("site-path")) return { sitePath: (path) => path };
+    if (id.endsWith("sanity")) return { sanityImageUrl: src => src };
     if (id.endsWith("listen-order")) return listenOrder;
     if (id.endsWith("content")) return { formatTime: (seconds) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}` };
     return new Proxy({}, { get: (_, key) => key });
   }, compiled, compiled.exports);
-  return { audio, effects, render() { cursor = 0; effects.length = 0; return compiled.exports[name](); } };
+  return { audio, effects, render(props) { cursor = 0; effects.length = 0; return compiled.exports[name](props); } };
 }
 function all(tree, predicate) {
   if (!tree || typeof tree !== "object") return [];
@@ -159,4 +160,16 @@ test("timeline removes its peak data when an unplayable mix is selected", () => 
   waveform = all(byClass(view.render(), "lowkal-player-timeline")[0], (node) => node.type === "AudioWaveform")[0];
   assert.equal(waveform.props.peaksUrl, undefined);
   assert.equal(waveform.props.canSeek, false);
+});
+
+test("a shared archive link plays once, even if the player callback changes", () => {
+  const played = [];
+  const view = mount("SoundroomCatalog", { playRecord: slug => played.push(slug) });
+  const props = { autoplay: true, initialMixSlug: "first" };
+  for (let i = 0; i < 2; i++) {
+    view.render(props);
+    view.effects.forEach(effect => effect());
+    view.audio.playRecord = slug => played.push(slug);
+  }
+  assert.deepEqual(played, ["first"]);
 });

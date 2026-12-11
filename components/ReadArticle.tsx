@@ -6,7 +6,7 @@ import { PortableText, type PortableTextComponents } from "@portabletext/react";
 import type { PortableTextBlock } from "@portabletext/types";
 import { MediaFrame } from "@/components/MediaFrame";
 import { SiteLink } from "@/components/SiteLink";
-import { isSanityConfigured, sanityFetch, storiesQuery } from "@/lib/sanity";
+import { isSanityConfigured, sanityFetch, storyQuery } from "@/lib/sanity";
 
 type Post = {
   slug: string;
@@ -33,27 +33,32 @@ const portableTextComponents: PortableTextComponents = {
 export function ReadArticle() {
   const params = useParams<{ slug: string }>();
   const slug = Array.isArray(params.slug) ? params.slug[0] : params.slug;
-  const [post, setPost] = useState<Post | null>(null);
-  const [state, setState] = useState<"loading" | "missing">(() => isSanityConfigured ? "loading" : "missing");
+  return <Article key={slug} slug={slug} />;
+}
+
+function Article({ slug }: { slug: string }) {
+  const [post, setPost] = useState<Post | null | undefined>(isSanityConfigured ? undefined : null);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     if (!isSanityConfigured) return;
     const controller = new AbortController();
-    const timer = window.setTimeout(() => {
-      setPost(null);
-      setState("loading");
-      void sanityFetch<Post[]>(storiesQuery, { signal: controller.signal })
-        .then((posts) => {
-          const found = posts.find((item) => item.slug === slug) ?? null;
-          setPost(found);
-          setState(found ? "loading" : "missing");
-        })
-        .catch(() => setState("missing"));
-    }, 0);
-    return () => { controller.abort(); window.clearTimeout(timer); };
-  }, [slug]);
+    void sanityFetch<Post | null>(storyQuery(slug), { signal: controller.signal })
+      .then(result => { if (!controller.signal.aborted) setPost(result); })
+      .catch(() => { if (!controller.signal.aborted) setFailed(true); });
+    return () => controller.abort();
+  }, [slug, attempt]);
 
-  if (!post || post.slug !== slug) return <main id="main-content" tabIndex={-1} className="reader-page"><p className="reader-status">{state === "loading" ? "Opening the piece…" : "This page is not here yet."}</p></main>;
+  if (!post) return (
+    <main id="main-content" tabIndex={-1} className="reader-page">
+      <SiteLink className="reader-back" href="/read">← Back to Read</SiteLink>
+      {failed ? <p className="reader-status" role="alert">Cannot load the story. <button type="button" onClick={() => {
+        setFailed(false);
+        setAttempt(value => value + 1);
+      }}>Try again</button></p> : <p className="reader-status" role="status">{post === undefined ? "Opening the piece…" : "This page is not here yet."}</p>}
+    </main>
+  );
 
   return (
     <main id="main-content" tabIndex={-1} className="reader-page">

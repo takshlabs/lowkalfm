@@ -19,7 +19,7 @@ export function mixFromLink(text: string, origin: string): string | null {
   try {
     const url = new URL(text.trim());
     if (url.origin !== origin && url.origin !== "https://lowkalfm.in") return null;
-    if (url.pathname === "/") return url.searchParams.get("mix");
+    if (url.pathname === "/" || url.pathname === "/listen" || url.pathname === "/listen/") return url.searchParams.get("mix");
     const match = /^\/listen\/archive\/([^/]+)\/?$/.exec(url.pathname);
     return match ? decodeURIComponent(match[1]) : null;
   } catch {
