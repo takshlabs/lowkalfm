@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { usePathname } from "next/navigation";
-import { ArrowDown, ArrowUp, Check, Disc3, MessagesSquare, Pause, Pencil, Play, Reply, Search, Sticker, Timer, X } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, Disc3, Pause, Pencil, Play, Reply, Search, Sticker, Timer, X } from "lucide-react";
 import { chatOpenEvent, mixFromLink, type ChatMessage, type MixReference } from "@/lib/chat";
 import { sendChatMessage, watchChat } from "@/lib/chat-client";
 import Image from "next/image";
@@ -207,7 +207,7 @@ export function SiteChat() {
         if (drawer) dismiss(); else close();
       }}>
       <header className="room-head">
-        <MessagesSquare size={22} aria-hidden="true" />
+        <Image className="room-mark" src={sitePath("/icons/icon-192.png")} width={34} height={34} alt="" />
         <h2 id="chat-title">Room chat</h2>
         <button type="button" className="room-name" disabled={sending} aria-label={"Edit nickname, " + name}
           onClick={() => { setNickname(name); setQuery(null); setTray("name"); }}>
@@ -236,7 +236,9 @@ export function SiteChat() {
           if (follow.current) setUnread(0);
         }}>
           {!messages.length && !status && <div className="room-empty">
-            <div className="room-disc" aria-hidden="true"><Disc3 /></div>
+            <div className="room-empty-art" aria-hidden="true">
+              <div className="room-disc"><Disc3 /></div>
+            </div>
             <h3>First one in?</h3>
             <p>Ask for a track ID or give the DJ a rewind.</p>
             <div>{["ID?", "RELOAD!"].map(text => <button key={text} type="button" disabled={sending || !!body.trim()}
