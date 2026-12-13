@@ -98,8 +98,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, [role="button"]:focu
     background: rgba(12, 12, 12, .94);
     box-shadow: 0 14px 42px rgba(0, 0, 0, .48);
   }
-  .soundroom-return-nav a[hidden] { display: none; }
-  .soundroom-return-nav a { display: grid; flex: 1 1 auto; min-height: 40px; padding: 0 3px; place-items: center; font-size: 9px; text-align: center; }
+  .soundroom-return-nav a { display: grid; flex: 1 1 0; min-height: 40px; padding: 0 8px; place-items: center; font-size: 9px; text-align: center; }
 
   #screen-home {
     display: block !important;

@@ -1,6 +1,5 @@
 "use client";
 
-import { SaveMix } from "./Crate";
 import Image from "next/image";
 import { ArrowLeft, ArrowRight, Pause, Play } from "lucide-react";
 import { useSearchParams } from "next/navigation";
@@ -233,7 +232,6 @@ function LoadedSoundroomCatalog({ initialMixSlug, autoplay = false }: { initialM
               {selectedIsActive && (isPlaying || isLoading) ? <Pause aria-hidden="true" /> : <Play aria-hidden="true" />}
               <span>{playLabel}</span>
             </button>
-            <SaveMix key={selected.slug} record={selected} />
             <MixShareButton slug={selected.slug} title={selected.title} variant="archive" />
           </div>
         </div>

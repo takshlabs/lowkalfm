@@ -73,10 +73,6 @@ addButton.addEventListener('click', () => {
   persist(next);
 });
 
-window.addEventListener('storage', (event) => {
-  if (!event.key || event.key === 'lowkal.soundroom.cues.v1.' + encodeURIComponent(visibleSlug)) render();
-});
-
 window.addEventListener('message', (event) => {
   if (event.source !== window.parent || event.origin !== window.location.origin || event.data?.channel !== 'lowkal.audio.v1' || event.data.type !== 'state') return;
   const next = event.data.state;
