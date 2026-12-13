@@ -15,6 +15,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, [role="button"]:focu
   box-shadow: none;
 }
 
+#main-genre { min-width: 0; margin-right: 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#main-genre + div { flex-shrink: 0; }
 #main-waveform { height: 42px; min-height: 42px; }
 #modal-settings[hidden] { display: none !important; }
 #modal-tracklist[hidden] { display: none !important; }
@@ -214,7 +216,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, [role="button"]:focu
   #header-nav-text { display: none; }
   #header-nav-btn { width: 44px; }
   #screen-home { padding-right: 10px !important; padding-left: 10px !important; }
-  #btn-main-shuffle, #btn-main-repeat { display: none; }
+  /* Fit all seven controls on one line, including Shuffle on small phones. */
+  #screen-home .justify-between.px-2 > button:not(#btn-main-play) { flex: 1; min-width: 0; max-width: 44px; }
   #main-details-scroll { padding: 16px !important; }
 }
 

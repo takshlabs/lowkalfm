@@ -490,6 +490,7 @@ html { scroll-behavior: smooth; }
   letter-spacing: 0.15em;
   text-transform: uppercase;
 }
+.lowkal-mini-next { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .lowkal-mini-kicker i { width: 6px; height: 6px; background: var(--lowkal-red); }
 .lowkal-player--mini.is-playing .lowkal-mini-kicker i { animation: signal-pulse 1.2s steps(2, end) infinite; }
 .lowkal-mini-title {

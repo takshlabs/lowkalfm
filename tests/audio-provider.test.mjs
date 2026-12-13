@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
 import ts from "typescript";
 import * as listenOrder from "../lib/listen-order.ts";
+import * as handoff from "../lib/mix-handoff.ts";
 import * as playback from "../lib/audio-playback.ts";
 
 // Exercise the real provider callbacks without a browser or network. React hooks
@@ -45,6 +46,7 @@ function harness(search = "", savedState = null) {
   runInNewContext(code, { exports: compiled.exports, require(name) {
     if (name === "react") return react;
     if (name === "react/jsx-runtime") return { jsx, jsxs: jsx };
+    if (name === "@/lib/mix-handoff") return handoff;
     if (name === "@/lib/listen-order") return listenOrder;
     if (name === "@/lib/audio-playback") return playback;
     if (name === "@/lib/audio-analysis") return { createAudioAnalysis: () => analysis, isAnalysisSource: () => false, startAnalysisBridge: () => () => {}, startMixerBridge: () => () => {} };
@@ -388,4 +390,34 @@ test("a chat moment starts the selected mix at the captured time", () => {
   assert.equal(h.audio.currentTime, 73);
   h.value.playRecord("two", true, 31);
   assert.equal(h.audio.currentTime, 31);
+});
+
+test("the player and Soundroom preview the same set and cancel the cue after a seek", () => {
+  const h = harness();
+  h.audio.duration = 100; h.audio.readyState = 1;
+  h.event("onLoadedMetadata"); h.render();
+  h.value.togglePlayback(); h.event("onPlaying"); h.render();
+  h.value.toggleShuffle(); h.render();
+  assert.equal(h.messages.at(-1).state.nextMixLabel, "Two");
+  assert.equal(h.value.comingUp, null);
+  h.value.seek(90); h.render();
+  assert.equal(h.value.comingUp, "Two");
+  assert.equal(h.messages.at(-1).state.comingUp, "Two");
+  h.value.seek(50); h.render();
+  assert.equal(h.value.comingUp, null);
+  h.value.seek(92); h.render();
+  h.event("onEnded"); h.render();
+  assert.equal(h.value.activeRecord.title, "Two");
+  assert.equal(h.messages.at(-1).state.nextMixLabel, null);
+});
+
+test("no next set is announced for sleep at end or repeat one", () => {
+  const h = harness();
+  h.value.setSleepTimer("end"); h.render();
+  assert.equal(h.messages.at(-1).state.nextMixLabel, null);
+  h.value.setSleepTimer(null); h.render();
+  h.value.cycleRepeatMode(); h.render();
+  assert.equal(h.messages.at(-1).state.nextMixLabel, "Two");
+  h.value.cycleRepeatMode(); h.render();
+  assert.equal(h.messages.at(-1).state.nextMixLabel, null);
 });

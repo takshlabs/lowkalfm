@@ -16,7 +16,7 @@ import { useAudio } from "./AudioProvider";
 export function PersistentPlayer() {
   const pathname = usePathname();
   const [expanded, setExpanded] = useState(false);
-  const { activeRecord, currentTime, duration, isPlaying, isReady, isLoading, error, volume, togglePlayback, retryPlayback, seek, setVolume } = useAudio();
+  const { activeRecord, currentTime, comingUp, duration, isPlaying, isReady, isLoading, error, volume, togglePlayback, retryPlayback, seek, setVolume } = useAudio();
   const isPlayable = Boolean(activeRecord.playback);
   const status = !isPlayable ? "Unavailable" : error ? "Playback error · retry" : isLoading ? "Loading…" : isPlaying ? "Playing" : "Paused";
   const sourceDuration = duration || activeRecord.duration;
@@ -58,7 +58,7 @@ export function PersistentPlayer() {
         </span>
         <span className="lowkal-mini-copy">
           <span className="lowkal-mini-kicker" data-state={isLoading ? "loading" : isPlaying ? "playing" : error ? "error" : "paused"}>
-            <i aria-hidden="true" /> {miniStatus}
+            <i aria-hidden="true" /> {comingUp ? <span className="lowkal-mini-next">Next · {comingUp}</span> : miniStatus}
           </span>
           <span className="lowkal-mini-title">{activeRecord.title}</span>
         </span>
@@ -87,7 +87,7 @@ export function PersistentPlayer() {
         <div className="lowkal-mini-waveform">
           <AudioWaveform peaksUrl={waveformPeaksUrl} currentTime={shownPosition} duration={total} canSeek={canSeek} onSeek={seek} />
         </div>
-        <span id="lowkal-playback-status" role="status" className="sr-only" title={error ?? undefined}>{status}{error ? `: ${error}` : ""}</span>
+        <span id="lowkal-playback-status" role="status" className="sr-only" title={error ?? undefined}>{status}{comingUp && ` · Next · ${comingUp}`}{error ? `: ${error}` : ""}</span>
       </aside>
     );
   }
@@ -132,7 +132,9 @@ export function PersistentPlayer() {
             </a>
           ) : null}
         </div>
-        <span className="lowkal-player-record">{activeRecord.series} <i>/</i> {activeRecord.title}</span>
+        <span className="lowkal-player-record">
+          {comingUp ? <>Next <i>/</i> {comingUp}</> : <>{activeRecord.series} <i>/</i> {activeRecord.title}</>}
+        </span>
       </div>
 
       <div className="lowkal-player-timeline" style={{ "--player-progress": `${total > 0 ? (position / total) * 100 : 0}%` } as CSSProperties}>

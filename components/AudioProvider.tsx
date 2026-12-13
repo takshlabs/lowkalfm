@@ -2,8 +2,9 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import type { SoundRecord } from "@/lib/content";
-import { boundPlaybackTime, comparePlaybackClaims, createPlaybackRequests, createShuffleOrder, endedQueueIndex, nextQueueIndex, PLAYBACK_ACTIVITY_STORAGE_KEY, PLAYBACK_CLAIM_STORAGE_KEY, previousQueueIndex, shouldRestartPrevious, type PlaybackClaim, type RepeatMode } from "@/lib/audio-playback";
+import { boundPlaybackTime, comparePlaybackClaims, createPlaybackRequests, endedQueueIndex, nextQueueIndex, PLAYBACK_ACTIVITY_STORAGE_KEY, PLAYBACK_CLAIM_STORAGE_KEY, previousQueueIndex, shouldRestartPrevious, type PlaybackClaim, type RepeatMode } from "@/lib/audio-playback";
 import { createAudioAnalysis, isAnalysisSource, startAnalysisBridge, startMixerBridge } from "@/lib/audio-analysis";
+import { createHandoffOrder } from "@/lib/mix-handoff";
 import { sortMixesForPlacement } from "@/lib/listen-order";
 import { sitePath } from "@/lib/site-path";
 import { useListenContent } from "./ListenContentProvider";
@@ -23,6 +24,7 @@ type AudioCommand =
   | { action: "mute" } | { action: "next" } | { action: "previous" }
   | { action: "shuffle" } | { action: "repeat" } | { action: "sleep"; timer: SleepTimer } | { action: "select"; slug: string; autoplay: boolean };
 type AudioContextValue = {
+  comingUp: string | null;
   isLoading: boolean; error: string | null; retryPlayback: () => void;
   activeRecord: SoundRecord; currentTime: number; duration: number; isPlaying: boolean; isReady: boolean; volume: number; isMuted: boolean;
   isShuffled: boolean; repeatMode: RepeatMode; sleepTimer: SleepTimer; sleepTimerMinutes: number | null; isExternalMediaPlaying: boolean;
@@ -58,7 +60,7 @@ type YouTubeWindow = Window & typeof globalThis & {
   onYouTubeIframeAPIReady?: () => void;
 };
 
-type AudioControls = Omit<AudioContextValue, "currentTime"> & { getCurrentTime: () => number };
+type AudioControls = Omit<AudioContextValue, "currentTime" | "comingUp"> & { getCurrentTime: () => number };
 const AudioControlsContext = createContext<AudioControls | null>(null);
 const AudioContext = createContext<AudioContextValue | null>(null);
 let youtubeApiPromise: Promise<YouTubeApi> | null = null;
@@ -204,6 +206,16 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
     const remaining = new Set(canonicalQueue);
     return queueOrder.filter(slug => remaining.delete(slug)).concat(Array.from(remaining));
   }, [canonicalQueue, isShuffled, queueOrder]);
+  const nextMixLabel = useMemo(() => {
+    if (sleepTimer === "end" || repeatMode === "one") return null;
+    const index = endedQueueIndex(activeQueue.indexOf(activeRecord.slug), activeQueue.length, repeatMode);
+    const next = index === null ? undefined : getRecord(activeQueue[index]);
+    if (!next || next.slug === activeRecord.slug) return null;
+    return next.artist === activeRecord.artist ? next.title : next.artist;
+  }, [activeQueue, activeRecord.artist, activeRecord.slug, getRecord, repeatMode, sleepTimer]);
+  const remainingSeconds = duration - currentTime;
+  const comingUp = isPlaying && !isLoading && !error && remainingSeconds > 0 &&
+    remainingSeconds <= Math.min(30, duration / 4) ? nextMixLabel : null;
   const stateRef = useRef({ activeSlug: activeRecord.slug, currentTime, duration, isPlaying, isReady, isLoading, error, volume, isMuted, isShuffled, repeatMode, sleepTimer });
 
   const isCurrentNativeEvent = useCallback((audio: HTMLAudioElement, sourceKey: string) => audioRef.current === audio && sourceKeyRef.current === sourceKey, []);
@@ -285,12 +297,12 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
     didRestoreRef.current = true;
     resumeAtRef.current = saved.currentTime;
     // This client-only value is available only after hydration.
-    setActiveSlug(saved.slug); setCurrentTime(saved.currentTime); setVolumeState(saved.volume); setIsMuted(saved.muted); setIsShuffled(saved.shuffled); setQueueOrder(saved.shuffled ? createShuffleOrder(canonicalQueue, saved.slug) : canonicalQueue); setRepeatMode(saved.repeatMode); setDuration(getRecord(saved.slug)?.duration ?? 0);
+    setActiveSlug(saved.slug); setCurrentTime(saved.currentTime); setVolumeState(saved.volume); setIsMuted(saved.muted); setIsShuffled(saved.shuffled); setQueueOrder(saved.shuffled ? createHandoffOrder(playableRecords, saved.slug) : canonicalQueue); setRepeatMode(saved.repeatMode); setDuration(getRecord(saved.slug)?.duration ?? 0);
     if (saved.sleepTimer === "end" || saved.sleepDeadline !== null) {
       sleepDeadlineRef.current = saved.sleepDeadline;
       setSleepTimerState(saved.sleepTimer);
     }
-  }, [canonicalQueue, firstRecord, getRecord]);
+  }, [canonicalQueue, firstRecord, getRecord, playableRecords]);
   useEffect(() => { currentTimeRef.current = currentTime; }, [currentTime]);
   useEffect(() => { volumeRef.current = volume; }, [volume]);
 
@@ -648,9 +660,9 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
   const toggleShuffle = useCallback(() => {
     const next = !isShuffled;
     setIsShuffled(next);
-    setQueueOrder(next ? createShuffleOrder(canonicalQueue, activeRecord.slug) : canonicalQueue);
+    setQueueOrder(next ? createHandoffOrder(playableRecords, activeRecord.slug) : canonicalQueue);
     persist(currentTimeRef.current, { shuffled: next });
-  }, [activeRecord.slug, canonicalQueue, isShuffled, persist]);
+  }, [activeRecord.slug, canonicalQueue, isShuffled, persist, playableRecords]);
   const cycleRepeatMode = useCallback(() => {
     const next = repeatMode === "off" ? "all" : repeatMode === "all" ? "one" : "off";
     setRepeatMode(next);
@@ -782,10 +794,10 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
     const record = getRecord(snapshot.activeSlug) ?? firstRecord;
     const youtubeTime = youtubePlayerRef.current?.getCurrentTime?.();
     const youtubeDuration = youtubePlayerRef.current?.getDuration?.();
-    const message = { channel: AUDIO_SYNC_CHANNEL, type: "state", state: { revision: ++stateRevisionRef.current, slug: record.slug, sourceKey: playbackSourceKey(record), provider: record.playback?.provider, currentTime: audio?.currentTime ?? youtubeTime ?? snapshot.currentTime, duration: audio?.duration || youtubeDuration || snapshot.duration || record.duration, isPlaying: snapshot.isPlaying, isReady: snapshot.isReady, isLoading: snapshot.isLoading, error: snapshot.error, volume: snapshot.volume, isMuted: snapshot.isMuted, isShuffled: snapshot.isShuffled, repeatMode: snapshot.repeatMode, isRepeat: snapshot.repeatMode !== "off", sleepTimer: snapshot.sleepTimer } };
+    const message = { channel: AUDIO_SYNC_CHANNEL, type: "state", state: { revision: ++stateRevisionRef.current, slug: record.slug, sourceKey: playbackSourceKey(record), provider: record.playback?.provider, currentTime: audio?.currentTime ?? youtubeTime ?? snapshot.currentTime, duration: audio?.duration || youtubeDuration || snapshot.duration || record.duration, isPlaying: snapshot.isPlaying, isReady: snapshot.isReady, isLoading: snapshot.isLoading, error: snapshot.error, volume: snapshot.volume, isMuted: snapshot.isMuted, isShuffled: snapshot.isShuffled, repeatMode: snapshot.repeatMode, isRepeat: snapshot.repeatMode !== "off", sleepTimer: snapshot.sleepTimer, nextMixLabel, comingUp } };
     if (target) { target.postMessage(message, window.location.origin); return; }
     for (let index = 0; index < window.frames.length; index += 1) window.frames[index]?.postMessage(message, window.location.origin);
-  }, [firstRecord, getRecord]);
+  }, [comingUp, firstRecord, getRecord, nextMixLabel]);
   useEffect(() => { postState(); }, [activeSlug, currentTime, duration, isPlaying, isReady, isLoading, error, volume, isMuted, isShuffled, repeatMode, sleepTimer, postState]);
 
   useEffect(() => {
@@ -818,7 +830,7 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
   // Only the progress displays need updates on every media time event.
   const getCurrentTime = useCallback(() => currentTimeRef.current, []);
   const controls = useMemo<AudioControls>(() => ({ getCurrentTime, activeRecord, duration, isPlaying, isReady, isLoading, error, retryPlayback, volume, isMuted, isShuffled, repeatMode, sleepTimer, sleepTimerMinutes: typeof sleepTimer === "number" ? sleepTimer : null, isExternalMediaPlaying, playRecord, togglePlayback, playNext, playPrevious, seek, seekBy, setVolume, toggleMuted, toggleShuffle, cycleRepeatMode, setSleepTimer }), [getCurrentTime, activeRecord, duration, isPlaying, isReady, isLoading, error, retryPlayback, volume, isMuted, isShuffled, repeatMode, sleepTimer, isExternalMediaPlaying, playRecord, togglePlayback, playNext, playPrevious, seek, seekBy, setVolume, toggleMuted, toggleShuffle, cycleRepeatMode, setSleepTimer]);
-  const value = useMemo(() => ({ ...controls, currentTime }), [controls, currentTime]);
+  const value = useMemo(() => ({ ...controls, currentTime, comingUp }), [controls, currentTime, comingUp]);
   return (
     <AudioContext.Provider value={value}>
       <AudioControlsContext.Provider value={controls}>{children}</AudioControlsContext.Provider>

@@ -305,7 +305,7 @@
         <!-- TOP STICKY AREA: Music controls and timers -->
         <div class="p-6 md:p-8 pb-5 border-b border-white/10 shrink-0 bg-[#121226]/20">
           <div class="flex items-center justify-between mb-1">
-            <p class="text-primary font-display font-bold text-xs tracking-widest uppercase" id="main-genre">GENRE</p>
+            <p class="text-primary font-display font-bold text-xs tracking-widest uppercase" id="main-genre" aria-live="polite">GENRE</p>
             <div class="flex items-center gap-1.5">
               <a id="main-youtube-video" class="inline-flex items-center justify-center w-7 h-7 mr-1 rounded-full border border-white/10 text-white/60 hover:text-primary hover:border-primary/30 transition-colors" target="_blank" rel="noopener noreferrer" aria-label="Watch this mix on YouTube" title="Watch on YouTube" hidden>
                 <span class="material-symbols-outlined text-lg" aria-hidden="true">smart_display</span>
@@ -331,7 +331,7 @@
             <!-- Dynamic Controls Strip -->
             <div class="flex items-center justify-between px-2 mb-6">
               <!-- Shuffle -->
-              <button class="text-muted hover:text-primary transition-colors focus:outline-none flex items-center justify-center" id="btn-main-shuffle" title="Shuffle Mixes" aria-label="Shuffle mixes">
+              <button class="text-muted hover:text-primary transition-colors focus:outline-none flex items-center justify-center" id="btn-main-shuffle" title="Shuffle by sound and tracklist" aria-label="Shuffle mixes by sound and tracklist">
                 <span class="material-symbols-outlined text-xl">shuffle</span>
               </button>
               
@@ -780,6 +780,7 @@
         const sourceChanged = Boolean(matchingMix && (matchingMix.id !== this.activeMix.id || (sourceKey && sourceKey !== this.lastExternalSourceKey)));
         if (sourceKey) this.lastExternalSourceKey = sourceKey;
         if (sourceChanged) {
+          this.previewShuffle = false;
           this.isScrubbing = false;
           this.scrubPercent = 0;
         }
@@ -1052,7 +1053,14 @@
         // Homepage detailed player controls
         document.getElementById('btn-main-play').addEventListener('click', () => this.togglePlayback());
         document.getElementById('btn-main-prev').addEventListener('click', () => this.previousTrack());
-        document.getElementById('btn-main-next').addEventListener('click', () => this.nextTrack());
+        const next = document.getElementById('btn-main-next');
+        next.addEventListener('click', () => this.nextTrack());
+        for (const event of ['mouseenter', 'mouseleave', 'focus', 'blur']) {
+          next.addEventListener(event, () => {
+            this.previewNext = next.matches(':hover, :focus-visible');
+            this.renderHandoff();
+          });
+        }
         
         // Replay 10 / Forward 30
         document.getElementById('btn-main-replay-10').addEventListener('click', () => this.replaySeconds(10));
@@ -1540,8 +1548,34 @@
         this.updateMiniPlayerUI();
       }
 
+      renderHandoff() {
+        const state = this.lastExternalState;
+        const current = state && state.slug === this.activeMix?.id && !this.error && !this.isScrubbing;
+        const label = current && state.nextMixLabel;
+        const preview = this.previewNext || (this.previewShuffle && this.isShuffled);
+        const text = label && (preview || state.comingUp)
+          ? `Next · ${label}`
+          : String(this.activeMix?.genre || '').toUpperCase();
+        const genre = document.getElementById('main-genre');
+        if (genre.textContent !== text) genre.textContent = text;
+        const button = document.getElementById('btn-main-next');
+        const title = label ? `Next mix · ${label}` : 'Next mix';
+        if (button.title !== title) {
+          button.title = title;
+          button.setAttribute('aria-label', title);
+        }
+      }
+
       toggleShuffle() {
         if (IS_EMBEDDED) {
+          window.clearTimeout(this.previewTimer);
+          this.previewShuffle = !this.isShuffled;
+          if (this.previewShuffle) {
+            this.previewTimer = window.setTimeout(() => {
+              this.previewShuffle = false;
+              this.renderHandoff();
+            }, 5000);
+          }
           this.sendAudioCommand('shuffle');
           return;
         }
@@ -1682,6 +1716,7 @@
       
       updatePlayerUI() {
         document.body.dataset.playing = String(this.isPlaying);
+        this.renderHandoff();
         const playable = Boolean(this.activeMix?.id && hasPlayback(this.activeMix));
         for (const id of ['btn-main-play', 'btn-mini-play']) {
           const button = document.getElementById(id);

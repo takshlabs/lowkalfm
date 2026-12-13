@@ -136,3 +136,23 @@ test('inactive Soundroom screens are hidden from keyboard and assistive technolo
   assert.equal(get('screen-archive').inert, false);
   assert.equal(get('screen-archive').attrs['aria-hidden'], 'false');
 });
+
+test('the next artist replaces the genre briefly and never replaces the playing status', () => {
+  const { app, state, get } = harness();
+  app.activeMix.genre = 'Footwork';
+  const playing = { isPlaying: true, nextMixLabel: 'sa:rang' };
+  state(playing);
+  assert.equal(get('main-genre').textContent, 'FOOTWORK');
+  assert.equal(get('btn-main-next').attrs['aria-label'], 'Next mix · sa:rang');
+  state({ ...playing, currentTime: 3580, comingUp: 'sa:rang' });
+  assert.equal(get('main-genre').textContent, 'Next · sa:rang');
+  assert.equal(get('main-status-text').textContent, 'Playing');
+  state({ ...playing, currentTime: 3200 });
+  assert.equal(get('main-genre').textContent, 'FOOTWORK');
+  app.previewShuffle = true;
+  state({ ...playing, isShuffled: true });
+  assert.equal(get('main-genre').textContent, 'Next · sa:rang');
+  state({ isShuffled: true, repeatMode: 'one' });
+  assert.equal(get('main-genre').textContent, 'FOOTWORK');
+  assert.equal(get('btn-main-next').attrs['aria-label'], 'Next mix');
+});

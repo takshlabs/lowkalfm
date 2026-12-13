@@ -1,4 +1,5 @@
 import vinext from "vinext";
+import { buildMixProfiles } from "./scripts/mix-profiles";
 import { serveChat } from "./server/chat/index.mjs";
 import { defineConfig, loadEnv, type ViteDevServer, type Plugin } from "vite";
 
@@ -25,13 +26,14 @@ const localBindingConfig = {
   compatibility_flags: ["nodejs_compat"]
 };
 
-export default defineConfig(async () => {
+export default defineConfig(async ({ command }) => {
   process.env.WRANGLER_WRITE_LOGS ??= "false";
   process.env.WRANGLER_LOG_PATH ??= ".wrangler/logs";
   process.env.MINIFLARE_REGISTRY_PATH ??= ".wrangler/registry";
   const { cloudflare } = await import("@cloudflare/vite-plugin");
 
   return {
+    define: { __LOWKAL_MIX_PROFILES__: JSON.stringify(command === "build" ? await buildMixProfiles() : {}) },
     server: isCodexSeatbeltSandbox ? { watch: { useFsEvents: false, usePolling: true } } : undefined,
     plugins: [
       {

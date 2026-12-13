@@ -65,7 +65,8 @@ test('Soundroom keeps the production mobile control geometry', async () => {
   assert.match(source, /#main-waveform\s*\{[\s\S]*?min-height:\s*48px/);
   assert.match(source, /#btn-main-shuffle,[\s\S]*?width:\s*40px;[\s\S]*?min-width:\s*40px/);
   assert.match(source, /#mini-youtube-video,[\s\S]*?width:\s*42px[^\n]*height:\s*42px[^\n]*min-width:\s*42px/);
-  assert.match(source, /@media \(max-width: 380px\)[\s\S]*?#btn-main-shuffle, #btn-main-repeat \{ display: none; \}/);
+  assert.doesNotMatch(source, /#btn-main-shuffle, #btn-main-repeat \{ display: none/);
+  assert.match(source, /@media \(max-width: 380px\)[\s\S]*?button:not\(#btn-main-play\) \{ flex: 1; min-width: 0; max-width: 44px;/);
 });
 
 test('PWA additions do not override the production player or header geometry', async () => {

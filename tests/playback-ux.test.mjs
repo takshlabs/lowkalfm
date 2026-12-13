@@ -173,3 +173,14 @@ test("a shared archive link plays once, even if the player callback changes", ()
   }
   assert.deepEqual(played, ["first"]);
 });
+
+test("the handoff uses existing player lines and leaves the current title visible", () => {
+  const view = mount("PersistentPlayer", { isPlaying: true, comingUp: "sa:rang" });
+  let tree = view.render();
+  assert.match(text(byClass(tree, "lowkal-mini-kicker")), /Next · sa:rang/);
+  assert.match(text(byClass(tree, "lowkal-mini-title")), /current/);
+  tree = expand(view);
+  assert.match(text(byClass(tree, "lowkal-player-record")), /Next.*sa:rang/);
+  view.audio.comingUp = null;
+  assert.match(text(byClass(view.render(), "lowkal-player-record")), /Volume.*current/);
+});
