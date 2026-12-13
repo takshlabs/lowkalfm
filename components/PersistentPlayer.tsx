@@ -2,6 +2,7 @@
 
 import { useState, type CSSProperties } from "react";
 import { ArrowUpRight, ChevronDown, LoaderCircle, Pause, Play, Plus, RotateCcw, Video, Volume2 } from "lucide-react";
+import { openCrate } from "@/lib/crate";
 import { openChat } from "@/lib/chat";
 import { AudioWaveform } from "@/components/AudioWaveform";
 import { usePathname } from "next/navigation";
@@ -33,7 +34,7 @@ export function PersistentPlayer() {
   const transportLabel = `${error ? "Retry" : isLoading ? "Cancel loading" : isPlaying ? "Pause" : "Play"} ${activeRecord.series} — ${activeRecord.title}`;
 
   if (!expanded) {
-    const miniStatus = !isPlayable ? "Unavailable" : error ? "Retry" : isLoading ? "Loading…" : isPlaying ? "Previewing" : "Paused";
+    const miniStatus = !isPlayable ? "Unavailable" : error ? "Retry" : isLoading ? "Loading…" : isPlaying ? "Playing" : "Paused";
     const miniTransportIcon = error ? (
       <RotateCcw className="lowkal-icon" aria-hidden="true" />
     ) : isLoading ? (
@@ -60,7 +61,7 @@ export function PersistentPlayer() {
           <span className="lowkal-mini-kicker" data-state={isLoading ? "loading" : isPlaying ? "playing" : error ? "error" : "paused"}>
             <i aria-hidden="true" /> {miniStatus}
           </span>
-          <span className="lowkal-mini-title">{activeRecord.title}</span>
+          <span className="lowkal-mini-title">{activeRecord.artist} · {activeRecord.title}</span>
         </span>
         <span className="lowkal-mini-side">
           <span className="lowkal-mini-time" aria-hidden="true"><b>{formatTime(shownPosition)}</b> / {formatTime(total)}</span>
@@ -94,9 +95,10 @@ export function PersistentPlayer() {
 
   return (
     <aside className={`lowkal-player lowkal-player--compact${isPlaying ? " is-playing" : ""}`} aria-label="Lowkal audio player">
-      <div className="lowkal-player-art">
+      <button type="button" className="lowkal-player-art" title="My crate" aria-label="Open my crate to save this mix or cue" onClick={openCrate}>
         <MediaFrame variant="record" src={activeRecord.artwork} alt="" fill sizes="(max-width: 680px) 64px, 96px" sourceWidth={400} />
-      </div>
+        <span>Crate</span>
+      </button>
 
       <button
         className="lowkal-player-transport"

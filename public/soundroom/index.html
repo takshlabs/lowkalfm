@@ -268,6 +268,7 @@
       <a href="../" target="_top">Back to home</a>
       <a href="../read" target="_top">Read</a>
       <a href="../go-out" target="_top">Go out</a>
+      <a href="../" id="soundroom-crate" hidden target="_top">Crate</a>
       <a href="../listen?chat=1" id="soundroom-chat" target="_top">Chat</a>
     </nav>
 
@@ -706,9 +707,14 @@
 
       bindNavigationBridge() {
         if (!IS_EMBEDDED) return;
+        document.getElementById('soundroom-crate').hidden = false;
         document.querySelectorAll('a[target="_top"]').forEach((link) => {
           link.addEventListener('click', (event) => {
             event.preventDefault();
+            if (link.id === 'soundroom-crate') {
+              window.parent.postMessage({ channel: 'lowkal.navigation.v1', type: 'crate' }, window.location.origin);
+              return;
+            }
             if (link.id === 'soundroom-chat') {
               window.parent.postMessage({ channel: 'lowkal.navigation.v1', type: 'chat' }, window.location.origin);
               return;

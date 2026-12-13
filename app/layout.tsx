@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Analytics } from "@vercel/analytics/react";
 import { SpeedInsights } from "@vercel/speed-insights/react";
+import { Crate } from "@/components/Crate";
 import { AudioProvider } from "@/components/AudioProvider";
 import { ListenContentProvider } from "@/components/ListenContentProvider";
 import { PersistentPlayer } from "@/components/PersistentPlayer";
@@ -19,6 +20,7 @@ import "./player-refresh.css";
 import "../public/soundroom/waveform.css";
 import "./spectrum-player.css";
 import "./chat.css";
+import "./station.css";
 
 export const dynamic = "force-static";
 
@@ -72,6 +74,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
             <SiteFooter />
             <PersistentPlayer />
             <SiteChat />
+            <Crate />
             <PwaLifecycle />
           </AudioProvider>
         </ListenContentProvider>

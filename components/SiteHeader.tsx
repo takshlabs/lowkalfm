@@ -1,5 +1,6 @@
 "use client";
 
+import { CrateButton } from "./Crate";
 import { openChat } from "@/lib/chat";
 import { MediaFrame } from "@/components/MediaFrame";
 import { SiteLink } from "@/components/SiteLink";
@@ -36,6 +37,7 @@ export function SiteHeader() {
             : pathname === href || pathname.startsWith(`${href}/`);
           return <SiteLink href={href} aria-current={active ? "page" : undefined} key={link.href}>{link.label}</SiteLink>;
         })}
+        <CrateButton />
         <button className="chat-nav" type="button" onClick={() => openChat()} aria-haspopup="dialog">Chat</button>
       </nav>
     </header>
