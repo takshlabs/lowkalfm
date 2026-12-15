@@ -1,5 +1,5 @@
 import { patterns, patternShader } from './patterns.js';
-import { cycleSeconds, fadeSeconds, mixPattern, patternIndex, readPattern, savePattern, stepPattern } from './pattern-state.js';
+import { createHistory, readFocus, saveFocus, cycleSeconds, fadeSeconds, mixPattern, patternIndex, readPattern, savePattern, stepPattern } from './pattern-state.js';
 import { readWaterfallBins } from './waterfall-state.js';
 import { readSpectrum, visualFrame } from './visual-state.js';
 
@@ -30,7 +30,11 @@ let duration = fadeSeconds;
 let playTime = 0;
 let mixId;
 let bins = null;
-const levels = new Uint8Array(48);
+const response = document.getElementById('visual-response');
+response.value = readFocus(window);
+const historyBuffer = createHistory();
+let hit = 0;
+let lastPosition;
 let current = [0, 0, 0, 0];
 let palette = [[0.01, 0.02, 0.05], [0.30, 0.04, 0.28], [0.94, 0.14, 0.32]];
 let targetPalette = palette.map((color) => [...color]);
@@ -125,7 +129,7 @@ function createProgram(gl, pattern) {
     gl.bindAttribLocation(program, 0, 'a_position');
     gl.linkProgram(program);
     if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program) || 'Program failed');
-    const names = ['resolution','time','audio','intensity','pointerWeight','pointer','paletteBase','paletteMid','paletteAccent','bands'];
+    const names = ['resolution','time','audio','intensity','pointerWeight','pointer','paletteBase','paletteMid','paletteAccent','bands','hit'];
     const uniforms = Object.fromEntries(names.map((name) => [name, gl.getUniformLocation(program, `u_${name}`)]));
     return { program, uniforms };
   } catch (error) {
@@ -158,7 +162,7 @@ function createRenderer() {
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-  gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE, 48, 1, 0, gl.LUMINANCE, gl.UNSIGNED_BYTE, null);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE, 48, 64, 0, gl.LUMINANCE, gl.UNSIGNED_BYTE, null);
   return { gl, get, liquid };
 }
 
@@ -199,6 +203,7 @@ function paint(index, frame) {
   if (u.bands !== null) gl.uniform1i(u.bands, 0);
   gl.uniform2f(u.resolution, canvas.width, canvas.height);
   gl.uniform1f(u.time, elapsed);
+  gl.uniform1f(u.hit, hit);
   gl.uniform4fv(u.audio, current);
   gl.uniform1f(u.intensity, Number(intensity.value) / 100);
   gl.uniform1f(u.pointerWeight, frame.pointerWeight);
@@ -224,23 +229,20 @@ function draw(now, force = false) {
   lastFrame = now;
   if (!still) elapsed += Math.min(dt, .06);
   const frame = visualFrame(signal, { playing, age: now - receivedAt, still });
-  current = current.map((value, index) => value + ([frame.bass, frame.mid, frame.treble, frame.level][index] - value) * .2);
-  if (still) current = [0, 0, 0, 0];
+  const sample = historyBuffer.update(frame, bins, response.value, receivedAt);
+  hit = sample.hit;
+  current = current.map((value, index) => frame.available ? value + (sample.audio[index] - value) * .23 : 0);
   palette = palette.map((color, i) => color.map((channel, j) => channel + (targetPalette[i][j] - channel) * .035));
   if (!still && playing && fixed < 0) {
     playTime += dt;
-    if (playTime >= cycleSeconds) {
+    if (playTime >= cycleSeconds || (playTime >= cycleSeconds - 7 && hit > .55 && Number(intensity.value) > 0)) {
       playTime = 0;
       changePattern(stepPattern(active, 1));
     }
   }
   const { gl } = renderer;
   gl.viewport(0, 0, canvas.width, canvas.height);
-  for (let i = 0; i < levels.length; i++) {
-    const target = frame.available && bins ? bins[i] * 255 : 0;
-    levels[i] = target ? Math.round(levels[i]*.72 + target*.28) : 0;
-  }
-  gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 48, 1, gl.LUMINANCE, gl.UNSIGNED_BYTE, levels);
+  gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 48, 64, gl.LUMINANCE, gl.UNSIGNED_BYTE, historyBuffer.pixels);
   const progress = (elapsed - fadeStart) / duration;
   if (still || progress >= 1) previous = null;
   if (previous !== null) {
@@ -297,11 +299,14 @@ window.addEventListener('message', (event) => {
   }
   if (message?.channel === 'lowkal.audio.v1' && message.type === 'state') {
     playing = Boolean(message.state?.isPlaying);
-    if (!playing || sourceKey !== message.state?.sourceKey) {
+    const position = message.state?.currentTime;
+    const jumped = Number.isFinite(position) && Math.abs(position - lastPosition) > 2;
+    lastPosition = position;
+    if (!playing || jumped || sourceKey !== message.state?.sourceKey) {
       sourceKey = message.state?.sourceKey;
       signal = readSpectrum(null);
       bins = null;
-      levels.fill(0);
+      historyBuffer.reset();
       current.fill(0);
     }
   }
@@ -322,6 +327,12 @@ viewer.addEventListener('keydown', (event) => {
     event.preventDefault();
     choose(stepPattern(active, event.key === 'ArrowLeft' ? -1 : 1));
   }
+});
+response.addEventListener('change', () => {
+  saveFocus(window, response.value);
+  historyBuffer.reset();
+  current.fill(0);
+  draw(performance.now(), true);
 });
 motion.addEventListener('click', () => setStill(!still));
 intensity.addEventListener('input', () => draw(performance.now(), true));

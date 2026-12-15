@@ -2,7 +2,7 @@
 
 Select the flower button next to Settings to see the pattern across the full room. Use the arrows or select a name. Press Escape or select × to return to the player. You can also select a pattern in **Settings → Visuals**.
 
-**Auto** starts with a pattern based on the mix ID. It changes the pattern after each 75 seconds of visible playback. A change takes two seconds. Select a pattern to keep it across mixes and visits in this browser. Select **Auto** to release it. If browser storage is off, the choice lasts for this visit.
+**Auto** starts with a pattern based on the mix ID. After 68 seconds of visible playback it looks for a sharp rise in the selected frequencies. It starts the next pattern on that rise or after 75 seconds. A change takes two seconds. Select a pattern to keep it across mixes and visits in this browser. Select **Auto** to release it. If browser storage is off, the choice lasts for this visit.
 
 ## Patterns
 
@@ -14,11 +14,26 @@ Select the flower button next to Settings to see the pattern across the full roo
 - **Swell** traces the edges between moving cells.
 - **Silk** draws seven ribbons. Different bands control their widths.
 - **Moiré** moves two overlapping circular prints.
+- **Relief** stacks the last 64 spectrum rows in perspective. Bass starts on the left.
+- **Echo** draws the latest frequencies near the centre. Older sounds move outwards.
+- **Sand** concentrates grains along the nodes of two moving wave patterns.
+- **Orbit** bends four strands around an opening. Sound history changes their shape.
 - **Liquid** keeps the original noise field.
 
 Each pattern uses the mix colours. One WebGL canvas draws the active pattern. During a change it blends two patterns. If a new shader fails, the room uses Liquid. If WebGL stops, the room shows a static background.
 
+## Optional Sketch Tools workflow
+
+The production player runs on its own. The following commands are for the author of a visual. Use a terminal with Codex and a network connection.
+
+1. Run `sh scripts/sketch-tools.sh check` to inspect the temporary MCP configuration. This checks the local configuration only.
+2. Run `sh scripts/sketch-tools.sh login` and complete the Sketch sign-in. Open a separate project at https://tools.sketchdesign.club and approve the connection in Sketch.
+3. Run `sh scripts/sketch-tools.sh studio`. Check the scene preview before making changes. For example, map bass to a radial displacement and high frequencies to grain density. Use the Sketch editor to save or export.
+4. For a live Soundroom version, implement the approved mapping in `patterns.js`. Use `spectrum(x)` for the current level, `memory(x, age)` for older levels and `hit` for a short accent. Both x and age range from zero to one. Check each result on a phone and a desktop. The site does not load Sketch projects or run external code.
+
 ## Controls
+
+- **React to** in **Settings → Visuals** selects all bands, bass, mids or highs. The choice stays in the browser. It changes the visual input only. The waterfall and the sound stay unchanged. The room stores 64 rows of 48 levels in memory. Changing the selection, a large jump in the playhead, a source change or loss of measured data clears the rows.
 
 - **Cue points:** save a time in the active mix, name it, return to it, or remove it. Cues stay in the current browser and are stored by mix.
 - **Spectrum waterfall:** a rolling history of 48 measured frequency bands from about 30 Hz to 16 kHz. It runs only while the settings dialog is visible and a direct audio source exposes samples.

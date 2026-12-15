@@ -510,6 +510,14 @@
       <section class="settings-volume" aria-labelledby="volume-title"><h3 id="volume-title">Playback level</h3><label for="mixer-master">Lowkal volume</label><input id="mixer-master" type="range" min="0" max="100" step="1" value="60"/><output id="mixer-master-value" for="mixer-master">60%</output></section>
       <section class="settings-visuals" aria-labelledby="visual-title"><h3 id="visual-title">Visuals</h3>
         <label class="pattern-setting">Pattern <select id="pattern-setting"><option value="auto">Auto</option></select></label>
+        <label class="pattern-setting">React to
+          <select id="visual-response">
+            <option value="all">All bands</option>
+            <option value="bass">Bass</option>
+            <option value="mid">Mids</option>
+            <option value="treble">Highs</option>
+          </select>
+        </label>
         <label for="visual-intensity">Intensity</label><input id="visual-intensity" type="range" min="0" max="100" value="65"/><button id="visual-motion" type="button" aria-pressed="false">Pause visuals</button><p id="visual-status" aria-live="polite">Ambient motion</p></section>
     </div>
   </div>

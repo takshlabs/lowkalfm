@@ -54,7 +54,7 @@ function room({ graphics = true, reduced = false, storage = new Map() } = {}) {
     window, element, data, document, canvas: element('shader-canvas-ANIMATION_5'),
     advance(ms) { now += ms; tick?.(now); },
     click(id) { element(id).events.click(); },
-    play(isPlaying, sourceKey = 'a') { send({ channel: 'lowkal.audio.v1', type: 'state', state: { isPlaying, sourceKey } }); },
+    play(isPlaying, sourceKey = 'a', currentTime = 0) { send({ channel: 'lowkal.audio.v1', type: 'state', state: { isPlaying, sourceKey, currentTime } }); },
     spectrum(value) { send({ channel: 'lowkal.analysis.v1', type: 'spectrum', data: value }); },
   };
 }
@@ -95,8 +95,8 @@ test('Auto advances only during visible playback and blends two patterns briefly
 test('both selectors, manual wrap, storage, mix changes and reduced motion agree', () => {
   const storage = new Map();
   const r = room({ reduced: true, storage });
-  assert.equal(new Set(patterns.map(p => p.id)).size, 9);
-  assert.equal(new Set(patterns.map(p => p.body)).size, 9);
+  assert.equal(new Set(patterns.map(p => p.id)).size, 13);
+  assert.equal(new Set(patterns.map(p => p.body)).size, 13);
   assert.deepEqual(r.element('pattern-choice').options.map(o => o.value), patterns.map(p => p.id));
   r.play(true);
   r.advance(80000);
@@ -125,8 +125,8 @@ test('bands clear on stale data or source change, and context recovery restores 
   r.play(true);
   r.spectrum({ ...measured, bins: Array(48).fill(.8) });
   r.advance(50);
-  assert.equal(r.data.bands.length, 48);
-  assert.ok(r.data.bands.every(n => n > 0));
+  assert.equal(r.data.bands.length, 48 * 64);
+  assert.ok(r.data.bands.slice(0,48).every(n => n > 0));
   assert.equal(r.canvas.dataset.pointerActive, 'false');
   r.advance(1100);
   assert.ok(r.data.bands.every(n => n === 0));
@@ -163,4 +163,51 @@ test('the original simplex shader remains available as Liquid', async () => {
   assert.match(source, /u_pointerWeight/);
   assert.match(source, /frame\.pointerWeight/);
   assert.ok(patternState.patternIndex('liquid') >= 0);
+});
+
+test('each focus maps its own third of the log spectrum and rejects the other bands', () => {
+  for (const [i, focus] of ['bass','mid','treble'].entries()) {
+    const history = patternState.createHistory();
+    const bins = Array(48).fill(1).fill(0, i * 16, (i+1) * 16);
+    const result = history.update(measured, bins, focus, 0);
+    assert.deepEqual(result.audio, Array(4).fill(measured[focus]));
+    assert.ok(history.pixels.every(v => !v));
+    assert.equal(result.hit, 0);
+    assert.ok(history.update({ ...measured, [focus]: 1 }, Array(48).fill(1), focus, 70).hit > 0);
+    assert.ok(history.pixels.slice(0,48).every(v => v > 0));
+  }
+});
+
+test('visual history shifts only on new samples and resets on seek and focus change', () => {
+  const storage = new Map();
+  const r = room({ storage });
+  r.play(true);
+  r.spectrum({ ...measured, bins: Array(48).fill(.7) });
+  r.advance(70);
+  r.advance(70);
+  assert.equal(r.data.bands[48], 0);
+  r.spectrum({ ...measured, bins: Array(48).fill(.4) });
+  r.advance(70);
+  assert.ok(r.data.bands[48] > 0);
+  const control = r.element('visual-response');
+  control.value = 'treble';
+  control.events.change();
+  assert.equal(r.data.bands[48], 0);
+  assert.equal(room({ storage }).element('visual-response').value, 'treble');
+  r.play(true, 'a', 80);
+  r.advance(70);
+  assert.ok(r.data.bands.every(v => !v));
+});
+
+test('Auto can start the next pattern on a measured attack after 68 seconds', () => {
+  const r = room();
+  r.play(true);
+  const initial = r.canvas.dataset.pattern;
+  r.advance(68000);
+  r.spectrum({ ...measured, bass: 0, level: 0 });
+  r.advance(50);
+  assert.equal(r.canvas.dataset.pattern, initial);
+  r.spectrum(measured);
+  r.advance(50);
+  assert.notEqual(r.canvas.dataset.pattern, initial);
 });

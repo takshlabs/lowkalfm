@@ -134,14 +134,83 @@ export const patterns = [
     return dye(.17 + (x+y+2.)*.17, dots*(.25+.48*fringe))
       + foil*dots*(.18+.21*a.z);
   ` },
+  { id: 'relief', name: 'Relief', body: `
+    // Perspective slices of the spectrum. Older ridges recede into the distance.
+    vec2 uv = v_uv - .5 - (u_pointer-.5)*u_pointerWeight*.12;
+    vec3 col = base + mid*.17*(.5+uv.y);
+    for(int i=0;i<20;i++) {
+      float age = float(19-i)/19.;
+      float x = uv.x*(.82+age*.85) + .15*age*sin(t*.2);
+      float power = memory(.5+x,age);
+      float y = .8*age-.47 + .08*cos(x*7.+t*.3+age*3.) + power*.27;
+      float d = y-uv.y;
+      float end = 1.-smoothstep(.49,.51,abs(x));
+      float edge = light(d,.003+.003*power);
+      vec3 line = dye(.15+.46*exp(-max(d,0.)*42.),power*.72);
+      line += foil*edge*(.44+.48*power);
+      col = mix(col,line*(1.-.53*age),smoothstep(-.005,.001,d)*end);
+    }
+    return col;
+  ` },
+  { id: 'echo', name: 'Echo', body: `
+    // Read the spectrum around each arc and its recent past along the radius.
+    float r = length(p);
+    float angle = atan(p.y,p.x+.00001);
+    float phase = angle + t*.13 + 2.*r;
+    float band = .5+.5*cos(phase*3.);
+    float age = clamp((r-.055)*1.13,0.,1.);
+    float energy = memory(band,age);
+    float trail = memory(band,age-.055);
+    float ridge = abs(energy-trail);
+    float arc = r*13. - .18*t + .16*sin(phase*6.) - .44*energy;
+    float line = light(fract(arc)-.5,.045+ridge*.22);
+    vec3 col = dye(.16+energy*.68+line*.32,ridge*.82+line*.35);
+    col += foil*line*(.12+.48*energy) + accent.zxy*ridge*.38;
+    col *= smoothstep(.046,.105,r);
+    return col + foil*light(r-.066-.014*hit,.004)*.67;
+  ` },
+  { id: 'sand', name: 'Sand', body: `
+    // Intersect two vibrating plate modes. Grains gather along the nodes.
+    vec2 q = turn(.13*t)*p*6.283;
+    float m = 2.+.4*sin(t*.17)+.24*a.x;
+    float n = 3.5+.5*cos(t*.12)+.25*a.y;
+    float field = sin(q.x*m)*sin(q.y*n)-sin(q.y*m)*sin(q.x*n);
+    float dust = hash(floor(gl_FragCoord.xy*.67));
+    float vein = light(field,.08+.07*hit);
+    float cloud = light(field,.3+.08*a.z);
+    vec3 grains = mix(accent.zxy,foil,dust);
+    return base + mid*cloud*.42 + grains*(.27*vein+.84*step(1.-cloud*.67,dust)*dust);
+  ` },
+  { id: 'orbit', name: 'Orbit', body: `
+    // Helical strands in perspective around a deep central aperture.
+    float r = max(.018,length(p));
+    float theta = atan(p.y,p.x+.00001);
+    float z = -.57*log(r);
+    vec3 col = base;
+    for(int i=0;i<4;i++) {
+      float k = float(i);
+      float angle = theta+t*.19+k*1.57+z*3.;
+      float amp = memory(.5+.5*cos(theta+k),z*.6);
+      float f = angle*2.+sin(theta*3.-t*.23+k)*(.54+amp*.67);
+      float sweep = .5+.5*cos(z*10.+k*2.-t*.52);
+      float wire = light(sin(f),.025+.042*amp);
+      float tube = light(sin(f),.22+.10*a.x);
+      vec3 tint = mix(mid,accent.zxy,k*.24);
+      col += (tint*tube*.55 + foil*wire*.66)*(.24+sweep*.76);
+    }
+    return mix(base,col,smoothstep(.04,.27,r));
+  ` },
   { id: 'liquid', name: 'Liquid' },
 ];
 
 export const patternShader = `
 uniform sampler2D u_bands;
-float spectrum(float x) {
-  return texture2D(u_bands,vec2((clamp(x,0.,1.)*47.+.5)/48.,.5)).r*u_intensity;
+uniform float u_hit;
+float hit;
+float memory(float x,float age) {
+  return texture2D(u_bands,vec2((clamp(x,0.,1.)*47.+.5)/48.,(clamp(age,0.,1.)*63.+.5)/64.)).r*u_intensity;
 }
+float spectrum(float x) { return memory(x,0.); }
 float hash(vec2 p) {
   vec3 q = fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));
   q += dot(q,q.yzx+33.33);
@@ -170,6 +239,8 @@ void main() {
   mid = u_paletteMid;
   accent = u_paletteAccent;
   foil = mix(accent,vec3(1.,.96,.88),.57);
+  hit = u_hit*u_intensity;
+  p *= 1.-.023*hit;
   vec3 color = paint(p,u_time,u_audio*u_intensity);
   float grain = hash(gl_FragCoord.xy)-.5;
   float shade = 1.-.32*dot(v_uv-.5,v_uv-.5);

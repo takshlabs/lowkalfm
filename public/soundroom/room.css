@@ -264,7 +264,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, [role="button"]:focu
 }
 #patterns-view::backdrop { background: transparent; }
 body:has(#patterns-view[open]) > :is(header, #screen-home, #screen-archive, .custom-cursor, .soundroom-art-field) { visibility: hidden; }
-#patterns-view button, #patterns-view select, #pattern-setting {
+#patterns-view button, #patterns-view select, #pattern-setting, #visual-response {
   cursor: pointer !important;
   min-height: 44px;
   min-width: 44px;
@@ -297,7 +297,7 @@ body:has(#patterns-view[open]) > :is(header, #screen-home, #screen-archive, .cus
 #pattern-auto[aria-pressed="true"] { background: #faf6ee; color: #131313; }
 #patterns-view #pattern-auto[aria-pressed="true"]:hover { background: #ddd8cd; }
 .pattern-setting { display: flex; justify-content: space-between; align-items: center; }
-#pattern-setting { color-scheme: dark; border: 1px solid #ffffff36; padding: 0 10px; min-width: 130px; }
+#pattern-setting, #visual-response { color-scheme: dark; border: 1px solid #ffffff36; padding: 0 10px; min-width: 130px; }
 body[data-renderer="fallback"] .pattern-setting { display: none; }
 body[data-renderer="fallback"] #shader-canvas-ANIMATION_5 { background: radial-gradient(ellipse at 18% 74%, #6e1736, #271532 45%, #080911); }
 @media (max-width: 1080px) {
