@@ -246,7 +246,7 @@
   <!-- Custom Cursor -->
   <div class="custom-cursor" id="custom-cursor"></div>
 
-  <!-- WebGL Liquid Shader Background -->
+  <!-- Soundroom patterns -->
   <div class="absolute inset-0 z-0 pointer-events-none" style="display:block;">
     <canvas id="shader-canvas-ANIMATION_5" style="display:block;width:100%;height:100%"></canvas>
 
@@ -286,6 +286,11 @@
       <button id="btn-share-mix" type="button" aria-label="Copy mix link">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="m8.2 10.8 7.6-4.4M8.2 13.2l7.6 4.4"/></svg>
         <span id="share-mix-label">Copy link</span>
+      </button>
+      <button id="patterns-open" type="button" aria-label="Explore visual patterns" title="Explore visual patterns" aria-haspopup="dialog" aria-controls="patterns-view" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4">
+          <ellipse cx="12" cy="12" rx="4.5" ry="10"/><ellipse cx="12" cy="12" rx="4.5" ry="10" transform="rotate(60 12 12)"/><ellipse cx="12" cy="12" rx="4.5" ry="10" transform="rotate(120 12 12)"/>
+        </svg>
       </button>
       <button id="btn-settings-open" type="button" aria-label="Open settings" aria-controls="modal-settings" aria-expanded="false" aria-haspopup="dialog"><span class="material-symbols-outlined" aria-hidden="true">settings</span></button>
     </div>
@@ -487,13 +492,25 @@
     </div>
   </div>
 
+  <dialog id="patterns-view" aria-label="Soundroom patterns">
+    <form method="dialog"><button id="patterns-close" aria-label="Return to player" title="Return to player" autofocus>×</button></form>
+    <div class="pattern-controls">
+      <button id="pattern-prev" type="button" title="Previous pattern" aria-label="Previous pattern">‹</button>
+      <select id="pattern-choice" aria-label="Visual pattern"></select>
+      <button id="pattern-next" type="button" title="Next pattern" aria-label="Next pattern">›</button>
+      <button id="pattern-auto" type="button" aria-pressed="true" title="Change patterns during playback">Auto</button>
+    </div>
+  </dialog>
+
   <div id="modal-settings" role="dialog" aria-modal="true" aria-labelledby="settings-title" hidden inert>
     <div class="settings-card">
       <div class="settings-heading"><h2 id="settings-title">Room settings</h2><button id="btn-settings-close" type="button" aria-label="Close settings">×</button></div>
       <section class="settings-cues" aria-labelledby="cues-title"><div class="settings-section-head"><h3 id="cues-title">Cue points</h3><button id="cue-add" type="button" disabled>Save current time</button></div><p id="cue-status" role="status">Play a mix to save a cue point.</p><ol id="cue-list" aria-label="Saved cue points"></ol></section>
       <section class="settings-waterfall" aria-labelledby="waterfall-title"><h3 id="waterfall-title">Spectrum waterfall</h3><div class="waterfall-frame"><canvas id="waterfall-canvas" role="img" aria-label="Live frequency history, low frequencies at the bottom and high frequencies at the top"></canvas><span class="waterfall-low" aria-hidden="true">30 Hz</span><span class="waterfall-high" aria-hidden="true">16 kHz</span></div><p id="waterfall-status" role="status">Play direct audio to see its spectrum.</p></section>
       <section class="settings-volume" aria-labelledby="volume-title"><h3 id="volume-title">Playback level</h3><label for="mixer-master">Lowkal volume</label><input id="mixer-master" type="range" min="0" max="100" step="1" value="60"/><output id="mixer-master-value" for="mixer-master">60%</output></section>
-      <section class="settings-visuals" aria-labelledby="visual-title"><h3 id="visual-title">Visuals</h3><label for="visual-intensity">Intensity</label><input id="visual-intensity" type="range" min="0" max="100" value="65"/><button id="visual-motion" type="button" aria-pressed="false">Pause visuals</button><p id="visual-status" aria-live="polite">Ambient motion</p></section>
+      <section class="settings-visuals" aria-labelledby="visual-title"><h3 id="visual-title">Visuals</h3>
+        <label class="pattern-setting">Pattern <select id="pattern-setting"><option value="auto">Auto</option></select></label>
+        <label for="visual-intensity">Intensity</label><input id="visual-intensity" type="range" min="0" max="100" value="65"/><button id="visual-motion" type="button" aria-pressed="false">Pause visuals</button><p id="visual-status" aria-live="polite">Ambient motion</p></section>
     </div>
   </div>
   <audio id="audio-player" preload="none" hidden></audio>
@@ -568,7 +585,7 @@
       if (!mix) return;
       const paletteName = shaderPaletteNameForMix(mix);
       document.getElementById('shader-canvas-ANIMATION_5').dataset.moodPalette = paletteName;
-      window.setSoundroomShaderPalette?.(SHADER_PALETTES[paletteName]);
+      window.setSoundroomShaderPalette?.(SHADER_PALETTES[paletteName], mix.id);
     }
 
     // Helper: format seconds to MM:SS

@@ -1,3 +1,6 @@
+import { patterns, patternShader } from './patterns.js';
+import { cycleSeconds, fadeSeconds, mixPattern, patternIndex, readPattern, savePattern, stepPattern } from './pattern-state.js';
+import { readWaterfallBins } from './waterfall-state.js';
 import { readSpectrum, visualFrame } from './visual-state.js';
 
 const canvas = document.getElementById('shader-canvas-ANIMATION_5');
@@ -9,10 +12,25 @@ let still = reducedMotion.matches;
 let signal = readSpectrum(null);
 let receivedAt = -Infinity;
 let playing = false;
+let sourceKey;
 let raf = 0;
 let lastFrame = 0;
 let elapsed = 0;
 let renderer = null;
+const opener = document.getElementById('patterns-open');
+const viewer = document.getElementById('patterns-view');
+const choice = document.getElementById('pattern-choice');
+const setting = document.getElementById('pattern-setting');
+const auto = document.getElementById('pattern-auto');
+let fixed = readPattern(window);
+let active = Math.max(0, fixed);
+let previous = null;
+let fadeStart = 0;
+let duration = fadeSeconds;
+let playTime = 0;
+let mixId;
+let bins = null;
+const levels = new Uint8Array(48);
 let current = [0, 0, 0, 0];
 let palette = [[0.01, 0.02, 0.05], [0.30, 0.04, 0.28], [0.94, 0.14, 0.32]];
 let targetPalette = palette.map((color) => [...color]);
@@ -20,7 +38,7 @@ const pointer = [.5, .5];
 const vertexShaderSource = `attribute vec2 a_position;
 varying vec2 v_uv;
 void main() { v_uv = a_position * .5 + .5; gl_Position = vec4(a_position, 0., 1.); }`;
-const fragmentShaderSource = `precision highp float;
+const sharedSource = `precision highp float;
 varying vec2 v_uv;
 uniform vec2 u_resolution;
 uniform float u_time;
@@ -31,7 +49,8 @@ uniform vec2 u_pointer;
 uniform vec3 u_paletteBase;
 uniform vec3 u_paletteMid;
 uniform vec3 u_paletteAccent;
-vec3 permute(vec3 x){return mod(((x*34.0)+1.0)*x,289.0);}
+`;
+const liquidSource = `vec3 permute(vec3 x){return mod(((x*34.0)+1.0)*x,289.0);}
 float snoise(vec2 v){
   const vec4 C=vec4(0.211324865405187,0.366025403784439,-0.577350269189626,0.024390243902439);
   vec2 i=floor(v+dot(v,C.yy));
@@ -75,18 +94,22 @@ void main(){
   gl_FragColor=vec4(color,1.0);
 }`;
 
-window.setSoundroomShaderPalette = (next) => {
+window.setSoundroomShaderPalette = (next, id) => {
   if (!Array.isArray(next) || next.length !== 3 || !next.every((color) => Array.isArray(color) && color.length === 3 && color.every(Number.isFinite))) return;
+  if (id && id !== mixId) {
+    playTime = 0;
+    if (fixed < 0 && (!still || !mixId)) changePattern(mixPattern(id), Boolean(mixId));
+    mixId = id;
+  }
   targetPalette = next.map((color) => color.map((channel) => Math.min(1, Math.max(0, channel))));
   if (still) { palette = targetPalette.map((color) => [...color]); draw(performance.now(), true); }
 };
 
-function createRenderer() {
-  const gl = canvas.getContext('webgl', { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: 'low-power' });
-  if (!gl) return null;
+function createProgram(gl, pattern) {
+  const fragmentShaderSource = sharedSource + (pattern.body
+    ? patternShader.replace('PATTERN_BODY', pattern.body) : liquidSource);
   const shaders = [];
   let program;
-  let buffer;
   try {
     for (const [type, source] of [[gl.VERTEX_SHADER, vertexShaderSource], [gl.FRAGMENT_SHADER, fragmentShaderSource]]) {
       const shader = gl.createShader(type);
@@ -99,24 +122,91 @@ function createRenderer() {
     program = gl.createProgram();
     if (!program) throw new Error('Program unavailable');
     shaders.forEach((shader) => gl.attachShader(program, shader));
+    gl.bindAttribLocation(program, 0, 'a_position');
     gl.linkProgram(program);
     if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program) || 'Program failed');
-    gl.useProgram(program);
-    buffer = gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1,1,-1,-1,1,1,1]), gl.STATIC_DRAW);
-    const position = gl.getAttribLocation(program, 'a_position');
-    gl.enableVertexAttribArray(position);
-    gl.vertexAttribPointer(position, 2, gl.FLOAT, false, 0, 0);
-    const uniforms = Object.fromEntries(['resolution','time','audio','intensity','pointerWeight','pointer','paletteBase','paletteMid','paletteAccent'].map((name) => [name, gl.getUniformLocation(program, `u_${name}`)]));
-    return { gl, program, buffer, shaders, uniforms };
+    const names = ['resolution','time','audio','intensity','pointerWeight','pointer','paletteBase','paletteMid','paletteAccent','bands'];
+    const uniforms = Object.fromEntries(names.map((name) => [name, gl.getUniformLocation(program, `u_${name}`)]));
+    return { program, uniforms };
   } catch (error) {
-    shaders.forEach((shader) => gl.deleteShader(shader));
     if (program) gl.deleteProgram(program);
-    if (buffer) gl.deleteBuffer(buffer);
-    console.warn('Soundroom uses its static light field:', error.message);
+    console.warn('Soundroom could not draw', pattern.name, error.message);
     return null;
+  } finally {
+    shaders.forEach((shader) => gl.deleteShader(shader));
   }
+}
+
+function createRenderer() {
+  const gl = canvas.getContext('webgl', { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: 'low-power' });
+  if (!gl) return null;
+  const programs = new Map();
+  const get = (index) => {
+    if (!programs.has(index)) programs.set(index, createProgram(gl, patterns[index]));
+    return programs.get(index);
+  };
+  const liquid = patternIndex('liquid');
+  if (!get(liquid)) return null;
+  const buffer = gl.createBuffer();
+  const texture = gl.createTexture();
+  if (!buffer || !texture) return null;
+  gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1,1,-1,-1,1,1,1]), gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0);
+  gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+  gl.bindTexture(gl.TEXTURE_2D, texture);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE, 48, 1, 0, gl.LUMINANCE, gl.UNSIGNED_BYTE, null);
+  return { gl, get, liquid };
+}
+
+function syncControls() {
+  const pattern = patterns[active];
+  canvas.dataset.pattern = pattern.id;
+  choice.value = pattern.id;
+  setting.value = fixed < 0 ? 'auto' : pattern.id;
+  auto.setAttribute('aria-pressed', String(fixed < 0));
+  auto.disabled = still;
+  auto.title = still ? 'Resume visuals in settings to use Auto' : 'Change patterns during playback';
+}
+
+function changePattern(index, animate = true, seconds = fadeSeconds) {
+  if (renderer && !renderer.get(index)) index = renderer.liquid;
+  if (index !== active) {
+    previous = !still && animate ? active : null;
+    duration = seconds;
+    fadeStart = elapsed;
+    active = index;
+  }
+  syncControls();
+}
+
+function choose(index) {
+  fixed = index;
+  savePattern(window, index);
+  playTime = 0;
+  if (index >= 0) changePattern(index, true, .45);
+  else syncControls();
+  draw(performance.now(), true);
+}
+
+function paint(index, frame) {
+  const { gl } = renderer;
+  const { program, uniforms: u } = renderer.get(index);
+  gl.useProgram(program);
+  if (u.bands !== null) gl.uniform1i(u.bands, 0);
+  gl.uniform2f(u.resolution, canvas.width, canvas.height);
+  gl.uniform1f(u.time, elapsed);
+  gl.uniform4fv(u.audio, current);
+  gl.uniform1f(u.intensity, Number(intensity.value) / 100);
+  gl.uniform1f(u.pointerWeight, frame.pointerWeight);
+  gl.uniform2fv(u.pointer, pointer);
+  gl.uniform3fv(u.paletteBase, palette[0]);
+  gl.uniform3fv(u.paletteMid, palette[1]);
+  gl.uniform3fv(u.paletteAccent, palette[2]);
+  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
 }
 
 function resize() {
@@ -129,26 +219,39 @@ function resize() {
 
 function draw(now, force = false) {
   if (document.hidden || !renderer) return;
-  const dt = Math.min((now - lastFrame) / 1000, .06);
+  const dt = Math.max(0, (now - lastFrame) / 1000);
   if (!force && now - lastFrame < 32) return;
   lastFrame = now;
-  if (!still) elapsed += dt;
+  if (!still) elapsed += Math.min(dt, .06);
   const frame = visualFrame(signal, { playing, age: now - receivedAt, still });
   current = current.map((value, index) => value + ([frame.bass, frame.mid, frame.treble, frame.level][index] - value) * .2);
   if (still) current = [0, 0, 0, 0];
   palette = palette.map((color, i) => color.map((channel, j) => channel + (targetPalette[i][j] - channel) * .035));
-  const { gl, uniforms: u } = renderer;
+  if (!still && playing && fixed < 0) {
+    playTime += dt;
+    if (playTime >= cycleSeconds) {
+      playTime = 0;
+      changePattern(stepPattern(active, 1));
+    }
+  }
+  const { gl } = renderer;
   gl.viewport(0, 0, canvas.width, canvas.height);
-  gl.uniform2f(u.resolution, canvas.width, canvas.height);
-  gl.uniform1f(u.time, elapsed);
-  gl.uniform4fv(u.audio, current);
-  gl.uniform1f(u.intensity, Number(intensity.value) / 100);
-  gl.uniform1f(u.pointerWeight, frame.pointerWeight);
-  gl.uniform2fv(u.pointer, pointer);
-  gl.uniform3fv(u.paletteBase, palette[0]);
-  gl.uniform3fv(u.paletteMid, palette[1]);
-  gl.uniform3fv(u.paletteAccent, palette[2]);
-  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  for (let i = 0; i < levels.length; i++) {
+    const target = frame.available && bins ? bins[i] * 255 : 0;
+    levels[i] = target ? Math.round(levels[i]*.72 + target*.28) : 0;
+  }
+  gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 48, 1, gl.LUMINANCE, gl.UNSIGNED_BYTE, levels);
+  const progress = (elapsed - fadeStart) / duration;
+  if (still || progress >= 1) previous = null;
+  if (previous !== null) {
+    paint(previous, frame);
+    const fade = progress * progress * (3 - 2 * progress);
+    gl.enable(gl.BLEND);
+    gl.blendColor(0,0,0,fade);
+    gl.blendFunc(gl.CONSTANT_ALPHA, gl.ONE_MINUS_CONSTANT_ALPHA);
+  }
+  paint(active, frame);
+  if (previous !== null) gl.disable(gl.BLEND);
 
   document.documentElement.style.setProperty('--bass', current[0].toFixed(3));
   canvas.dataset.energy = current[3].toFixed(3);
@@ -157,7 +260,8 @@ function draw(now, force = false) {
   if (document.body.dataset.visualMode !== mode) {
     document.body.dataset.visualMode = mode;
     status.textContent = mode === 'reactive' ? 'Audio reactive' : mode === 'still' ? 'Still frame' : 'Ambient motion';
-    status.title = mode === 'ambient' ? 'Original liquid motion and pointer response. No measured audio is available.' : 'Measured bass, mid and high frequencies control the liquid shader. Pointer influence is paused.';
+    status.title = mode === 'ambient' ? 'Move the pointer to guide the pattern.'
+      : mode === 'still' ? 'Visuals are paused.' : 'Measured frequencies control the pattern.';
   }
 }
 
@@ -177,6 +281,7 @@ function start() {
 
 function setStill(value) {
   still = value;
+  syncControls();
   motion.setAttribute('aria-pressed', String(still));
   motion.textContent = still ? 'Resume visuals' : 'Pause visuals';
   start();
@@ -187,13 +292,35 @@ window.addEventListener('message', (event) => {
   const message = event.data;
   if (message?.channel === 'lowkal.analysis.v1' && message.type === 'spectrum') {
     signal = readSpectrum(message.data);
+    bins = readWaterfallBins(message.data);
     receivedAt = performance.now();
   }
   if (message?.channel === 'lowkal.audio.v1' && message.type === 'state') {
     playing = Boolean(message.state?.isPlaying);
-    if (!playing) {
+    if (!playing || sourceKey !== message.state?.sourceKey) {
+      sourceKey = message.state?.sourceKey;
       signal = readSpectrum(null);
+      bins = null;
+      levels.fill(0);
+      current.fill(0);
     }
+  }
+});
+for (const { name, id } of patterns) {
+  choice.add(new Option(name, id));
+  setting.add(new Option(name, id));
+}
+opener.addEventListener('click', () => viewer.showModal());
+choice.addEventListener('change', () => choose(patternIndex(choice.value)));
+setting.addEventListener('change', () => choose(patternIndex(setting.value)));
+auto.addEventListener('click', () => choose(fixed < 0 ? active : -1));
+document.getElementById('pattern-prev').addEventListener('click', () => choose(stepPattern(active, -1)));
+document.getElementById('pattern-next').addEventListener('click', () => choose(stepPattern(active, 1)));
+viewer.addEventListener('keydown', (event) => {
+  if (event.target === choice || event.altKey || event.metaKey || event.ctrlKey) return;
+  if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+    event.preventDefault();
+    choose(stepPattern(active, event.key === 'ArrowLeft' ? -1 : 1));
   }
 });
 motion.addEventListener('click', () => setStill(!still));
@@ -210,22 +337,29 @@ canvas.addEventListener('webglcontextlost', (event) => {
   event.preventDefault();
   cancelAnimationFrame(raf);
   renderer = null;
+  previous = null;
+  if (viewer.open) viewer.close();
+  opener.hidden = true;
   document.body.dataset.renderer = 'fallback';
   delete document.body.dataset.visualMode;
   status.textContent = 'Static light field';
 });
-canvas.addEventListener('webglcontextrestored', () => {
+function initRenderer() {
   renderer = createRenderer();
+  opener.hidden = !renderer;
   document.body.dataset.renderer = renderer ? 'webgl' : 'fallback';
+  if (renderer) changePattern(active, false);
+  else status.textContent = 'Static light field';
+}
+canvas.addEventListener('webglcontextrestored', () => {
+  initRenderer();
   resize();
   start();
 });
 window.addEventListener('pagehide', () => { cancelAnimationFrame(raf); });
 window.addEventListener('pageshow', start);
-renderer = createRenderer();
-document.body.dataset.renderer = renderer ? 'webgl' : 'fallback';
+initRenderer();
 // The inline player can receive the CMS catalog before this module executes.
 if (window._appInstance?.activeMix) window.applyShaderMood?.(window._appInstance.activeMix);
 resize();
 setStill(still);
-if (!renderer) status.textContent = 'Static light field';

@@ -1,17 +1,33 @@
 # Soundroom visuals
 
-The Soundroom retains its original layout and liquid shader. A small settings button beside Tracklist opens cue points, a spectrum waterfall, playback level, and visual controls. There is no bottom visual bar or scene selector.
+Select the flower button next to Settings to see the pattern across the full room. Use the arrows or select a name. Press Escape or select × to return to the player. You can also select a pattern in **Settings → Visuals**.
+
+**Auto** starts with a pattern based on the mix ID. It changes the pattern after each 75 seconds of visible playback. A change takes two seconds. Select a pattern to keep it across mixes and visits in this browser. Select **Auto** to release it. If browser storage is off, the choice lasts for this visit.
+
+## Patterns
+
+- **Lacquer** shows rotating highlights on record grooves. Each radius samples a frequency band.
+- **Strata** stacks ridges. Different bands lift each ridge.
+- **Iris** turns two sets of petals in opposite directions.
+- **Pollen** moves five layers of grains. Each grain responds to a frequency band.
+- **Fold** lights triangular faces separately.
+- **Swell** traces the edges between moving cells.
+- **Silk** draws seven ribbons. Different bands control their widths.
+- **Moiré** moves two overlapping circular prints.
+- **Liquid** keeps the original noise field.
+
+Each pattern uses the mix colours. One WebGL canvas draws the active pattern. During a change it blends two patterns. If a new shader fails, the room uses Liquid. If WebGL stops, the room shows a static background.
 
 ## Controls
 
 - **Cue points:** save a time in the active mix, name it, return to it, or remove it. Cues stay in the current browser and are stored by mix.
 - **Spectrum waterfall:** a rolling history of 48 measured frequency bands from about 30 Hz to 16 kHz. It runs only while the settings dialog is visible and a direct audio source exposes samples.
 - **Playback level:** the existing player's volume control.
-- **Intensity:** how strongly measured audio changes the original liquid field.
+- **Intensity:** how strongly measured audio changes the active pattern.
 - **Pause visuals:** holds a still frame without pausing the mix.
 
 
-The original shader remains available for every playback source. Measured bass modulates the liquid flow, mids change its detail, and highs change highlights. Pointer influence switches off while measured audio controls the shader, and returns when audio is paused or unavailable. The system starts with a still frame when the device requests reduced motion. The waterfall can work while the shader is paused or WebGL is unavailable.
+All patterns work with each playback source. Measured bass modulates the liquid flow, mids change its detail, and highs change highlights. Pointer influence switches off while measured audio controls the shader, and returns when audio is paused or unavailable. The system starts with a still frame when the device requests reduced motion. In this state, manual changes are immediate and Auto does not advance. The waterfall can work while the shader is paused or WebGL is unavailable.
 
 ## Audio data
 
@@ -23,7 +39,7 @@ Known CORS-enabled sources are the site origin, the Sanity file CDN, and Lowkal'
 
 ## Embedded-player boundary
 
-A YouTube iframe does not expose its decoded audio to the Web Audio API. The original shader still works with ambient motion and pointer response when measured frequency data is unavailable. The status reads **Ambient motion**, not **Audio reactive**. The waterfall does not simulate an audio signal. Cue points and playback level remain usable.
+A YouTube iframe does not expose its decoded audio to the Web Audio API. The patterns use ambient motion and pointer response when measured frequency data is unavailable. The status reads **Ambient motion**, not **Audio reactive**. The waterfall does not simulate an audio signal. Cue points and playback level remain usable.
 
 Source-independent, beat-matched playback for those mixes needs an analysis timeline made from the matching master audio. This release does not generate such timelines or claim that ambient movement is beat-matched. A master for another recording must not be substituted.
 

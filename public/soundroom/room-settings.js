@@ -51,7 +51,7 @@
       event.preventDefault();
       showSettings(false);
     } else if (event.key === 'Tab') {
-      const controls = [...modal.querySelectorAll('button:not(:disabled), input:not(:disabled), a[href], [tabindex="0"]')]
+      const controls = [...modal.querySelectorAll('button:not(:disabled), input:not(:disabled), select:not(:disabled), a[href], [tabindex="0"]')]
         .filter((element) => !element.hidden && element.getClientRects().length);
       const first = controls[0];
       const last = controls[controls.length - 1];

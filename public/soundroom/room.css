@@ -233,3 +233,82 @@ button:focus-visible, a:focus-visible, input:focus-visible, [role="button"]:focu
 
 #archive-mini-player > .glass-panel { flex-wrap: wrap; height: auto; gap: 8px 0; border-radius: 16px; }
 #mini-waveform.spectrum-waveform { flex: 0 0 100%; height: 44px; min-height: 44px; }
+
+/* The native dialog leaves the original canvas and the player mounted. */
+#patterns-open:not([hidden]) {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border: 1px solid #ffffff26;
+  border-radius: 50%;
+  background: #ffffff08;
+}
+#patterns-open svg { width: 22px; height: 22px; }
+#patterns-open:hover { background: #ffffff25; }
+#patterns-view {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: #faf6ee;
+  background: transparent;
+  cursor: auto;
+  color-scheme: dark;
+}
+#patterns-view::backdrop { background: transparent; }
+body:has(#patterns-view[open]) > :is(header, #screen-home, #screen-archive, .custom-cursor, .soundroom-art-field) { visibility: hidden; }
+#patterns-view button, #patterns-view select, #pattern-setting {
+  cursor: pointer !important;
+  min-height: 44px;
+  min-width: 44px;
+  font-size: 13px;
+  border-radius: 6px;
+  color: inherit;
+  background: transparent;
+}
+#patterns-view button:not(#pattern-auto) { font: 26px/1 Arial, sans-serif !important; }
+#patterns-view button:hover { background: #ffffff20; }
+#patterns-view :focus-visible, #patterns-open:focus-visible { outline: 2px solid #faf6ee !important; outline-offset: -2px; }
+#patterns-view #patterns-close, .pattern-controls {
+  position: absolute;
+  background: #100f0edd;
+  border: 1px solid #ffffff30;
+  box-shadow: 0 4px 22px #0002;
+  border-radius: 10px;
+}
+#patterns-close { top: max(18px,env(safe-area-inset-top)); right: max(18px,env(safe-area-inset-right)); }
+.pattern-controls {
+  bottom: max(20px,env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  padding: 4px;
+  align-items: center;
+}
+#pattern-choice { width: min(108px, 31vw); text-align: center; }
+#pattern-auto { padding: 0 12px; margin-left: 4px; }
+#pattern-auto[aria-pressed="true"] { background: #faf6ee; color: #131313; }
+#patterns-view #pattern-auto[aria-pressed="true"]:hover { background: #ddd8cd; }
+.pattern-setting { display: flex; justify-content: space-between; align-items: center; }
+#pattern-setting { color-scheme: dark; border: 1px solid #ffffff36; padding: 0 10px; min-width: 130px; }
+body[data-renderer="fallback"] .pattern-setting { display: none; }
+body[data-renderer="fallback"] #shader-canvas-ANIMATION_5 { background: radial-gradient(ellipse at 18% 74%, #6e1736, #271532 45%, #080911); }
+@media (max-width: 1080px) {
+  body > header > div:last-child { gap: 8px; }
+  #header-logo .header-logo-name { display: none; }
+}
+@media (max-width: 760px) {
+  #patterns-open:not([hidden]) { width: 42px; height: 42px; }
+}
+@media (min-width: 761px) and (max-width: 940px) {
+  #btn-tracklist-open { padding: 0; width: 38px; height: 38px; justify-content: center; }
+  #btn-tracklist-open > span:last-child { display: none; }
+  .soundroom-return-nav a { padding-inline: .32rem; }
+}
