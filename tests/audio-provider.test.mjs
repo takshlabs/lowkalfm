@@ -9,11 +9,12 @@ import * as playback from "../lib/audio-playback.ts";
 
 // Exercise the real provider callbacks without a browser or network. React hooks
 // retain state between explicit renders; media promises and events are controlled.
-function harness(search = "", savedState = null) {
+function harness(search = "", savedState = null, extraRecords = []) {
   const slots = []; let cursor = 0; let effects = []; let value; let tree;
   const records = [
     { slug: "one", title: "One", artist: "Test", artwork: "/one.png", series: "Test", duration: 100, startOffset: 10, playback: { provider: "cloudflare", url: "/one.mp3" } },
     { slug: "two", title: "Two", artist: "Test", artwork: "/two.png", series: "Test", duration: 120, startOffset: 0, playback: { provider: "cloudflare", url: "/two.mp3" } },
+    ...extraRecords,
   ];
   const getRecord = slug => records.find(record => record.slug === slug);
   const hook = factory => { const index = cursor++; slots[index] ??= factory(); return slots[index]; };
@@ -301,6 +302,12 @@ test("queue mode changes persist immediately while paused", () => {
   h.value.cycleRepeatMode();
   saved = JSON.parse(h.storage.get("lowkal.player.v1"));
   assert.equal(saved.repeatMode, "all");
+  assert.deepEqual(saved.shuffleOrder, ["one", "two"]);
+  h.render();
+  h.value.toggleShuffle();
+  saved = JSON.parse(h.storage.get("lowkal.player.v1"));
+  assert.equal(saved.shuffled, false);
+  assert.equal(saved.shuffleOrder, undefined);
 });
 
 test("sleep deadline persists immediately so mobile suspension cannot erase it", () => {
@@ -420,4 +427,64 @@ test("no next set is announced for sleep at end or repeat one", () => {
   assert.equal(h.messages.at(-1).state.nextMixLabel, "Two");
   h.value.cycleRepeatMode(); h.render();
   assert.equal(h.messages.at(-1).state.nextMixLabel, null);
+});
+
+test("reloading during a handoff restores the selected set and preserves the queue", () => {
+  const third = {
+    slug: "three", title: "Three", artist: "Guest", series: "Test", duration: 90,
+    startOffset: 12, playback: { provider: "cloudflare", url: "/three.wav" },
+  };
+  const h = harness("", null, [third]);
+  h.value.toggleShuffle();
+  h.render();
+  // The guest follows "one" because Shuffle prefers a different artist.
+  assert.equal(h.messages.at(-1).state.nextMixLabel, "Guest");
+  h.audio.ended = true;
+  h.event("onEnded");
+
+  const saved = JSON.parse(h.storage.get("lowkal.player.v1"));
+  assert.equal(saved.slug, "three");
+  assert.equal(saved.currentTime, 12);
+  assert.deepEqual(saved.shuffleOrder, ["one", "three", "two"]);
+
+  const reloaded = harness("", saved, [third]);
+  assert.equal(reloaded.value.activeRecord.slug, "three");
+  assert.equal(reloaded.value.currentTime, 12);
+  assert.equal(reloaded.value.isShuffled, true);
+  assert.equal(reloaded.messages.at(-1).state.nextMixLabel, "Test");
+  assert.equal(reloaded.requests.length, 0);
+
+  reloaded.value.playPrevious();
+  reloaded.render();
+  assert.equal(reloaded.value.activeRecord.slug, "one");
+});
+
+test("Shuffle restores the saved order around new, removed and duplicate entries", () => {
+  const third = {
+    slug: "three", title: "Three", artist: "Guest", series: "Test", duration: 90,
+    playback: { provider: "cloudflare", url: "/three.wav" },
+  };
+  const h = harness("", {
+    slug: "two", shuffled: true, shuffleOrder: ["two", "removed", "two", "one", null, 4],
+  }, [third]);
+
+  assert.equal(h.messages.at(-1).state.nextMixLabel, "One");
+  h.value.playNext();
+  h.render();
+  assert.equal(h.value.activeRecord.slug, "one");
+  assert.equal(h.messages.at(-1).state.nextMixLabel, "Guest");
+  h.value.playNext();
+  h.render();
+  assert.equal(h.value.activeRecord.slug, "three");
+  assert.equal(h.messages.at(-1).state.nextMixLabel, null);
+});
+
+test("a saved Shuffle setting without an order still queues another mix", () => {
+  const h = harness("", { slug: "two", shuffled: true, shuffleOrder: "invalid" });
+  assert.equal(h.value.isShuffled, true);
+  assert.equal(h.messages.at(-1).state.nextMixLabel, "One");
+  h.value.playNext();
+  h.render();
+  assert.equal(h.value.activeRecord.slug, "one");
+  assert.equal(h.requests.length, 0);
 });

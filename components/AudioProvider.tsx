@@ -16,8 +16,8 @@ const AUDIO_SYNC_CHANNEL = "lowkal.audio.v1";
 const YOUTUBE_API_URL = "https://www.youtube.com/iframe_api";
 
 type SleepTimer = 15 | 30 | 45 | 60 | "end" | null;
-type SavedPlayerState = { slug: string; currentTime: number; volume: number; muted: boolean; shuffled: boolean; repeatMode: RepeatMode; sleepTimer: SleepTimer; sleepDeadline: number | null; savedAt: number };
-type SavedPlayerOverrides = Partial<Pick<SavedPlayerState, "volume" | "muted" | "shuffled" | "repeatMode" | "sleepTimer" | "sleepDeadline">>;
+type SavedPlayerState = { slug: string; currentTime: number; volume: number; muted: boolean; shuffled: boolean; shuffleOrder?: string[]; repeatMode: RepeatMode; sleepTimer: SleepTimer; sleepDeadline: number | null; savedAt: number };
+type SavedPlayerOverrides = Partial<Pick<SavedPlayerState, "slug" | "volume" | "muted" | "shuffled" | "shuffleOrder" | "repeatMode" | "sleepTimer" | "sleepDeadline">>;
 type AudioCommand =
   | { action: "request-state" } | { action: "toggle" } | { action: "play" } | { action: "pause" } | { action: "retry" }
   | { action: "seek"; seconds: number } | { action: "seek-by"; seconds: number } | { action: "volume"; volume: number }
@@ -123,11 +123,14 @@ function readSavedState(): SavedPlayerState | null {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as Partial<SavedPlayerState>;
-    if (!parsed.slug) return null;
+    if (typeof parsed.slug !== "string" || !parsed.slug) return null;
+    const shuffleOrder = Array.isArray(parsed.shuffleOrder)
+      ? parsed.shuffleOrder.filter(slug => typeof slug === "string" && slug.length > 0)
+      : undefined;
     const repeatMode = parsed.repeatMode === "all" || parsed.repeatMode === "one" ? parsed.repeatMode : "off";
     const sleepTimer = parsed.sleepTimer === 15 || parsed.sleepTimer === 30 || parsed.sleepTimer === 45 || parsed.sleepTimer === 60 || parsed.sleepTimer === "end" ? parsed.sleepTimer : null;
     const sleepDeadline = Number.isFinite(parsed.sleepDeadline) && Number(parsed.sleepDeadline) > Date.now() ? Number(parsed.sleepDeadline) : null;
-    return { slug: parsed.slug, currentTime: Number(parsed.currentTime) || 0, volume: Number.isFinite(parsed.volume) ? Math.min(100, Math.max(0, Number(parsed.volume))) : 82, muted: Boolean(parsed.muted), shuffled: Boolean(parsed.shuffled), repeatMode, sleepTimer, sleepDeadline, savedAt: Number(parsed.savedAt) || Date.now() };
+    return { slug: parsed.slug, currentTime: Number(parsed.currentTime) || 0, volume: Number.isFinite(parsed.volume) ? Math.min(100, Math.max(0, Number(parsed.volume))) : 82, muted: Boolean(parsed.muted), shuffled: Boolean(parsed.shuffled), shuffleOrder, repeatMode, sleepTimer, sleepDeadline, savedAt: Number(parsed.savedAt) || Date.now() };
   } catch { return null; }
 }
 
@@ -297,12 +300,22 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
     didRestoreRef.current = true;
     resumeAtRef.current = saved.currentTime;
     // This client-only value is available only after hydration.
-    setActiveSlug(saved.slug); setCurrentTime(saved.currentTime); setVolumeState(saved.volume); setIsMuted(saved.muted); setIsShuffled(saved.shuffled); setQueueOrder(saved.shuffled ? createHandoffOrder(playableRecords, saved.slug) : canonicalQueue); setRepeatMode(saved.repeatMode); setDuration(getRecord(saved.slug)?.duration ?? 0);
+    setActiveSlug(saved.slug);
+    setCurrentTime(saved.currentTime);
+    setVolumeState(saved.volume);
+    setIsMuted(saved.muted);
+    setIsShuffled(saved.shuffled);
+    setRepeatMode(saved.repeatMode);
+    setDuration(getRecord(saved.slug)?.duration ?? 0);
+    if (saved.shuffled) {
+      // Older saves store only the Shuffle setting.
+      setQueueOrder(saved.shuffleOrder?.length ? saved.shuffleOrder : createHandoffOrder(playableRecords, saved.slug));
+    }
     if (saved.sleepTimer === "end" || saved.sleepDeadline !== null) {
       sleepDeadlineRef.current = saved.sleepDeadline;
       setSleepTimerState(saved.sleepTimer);
     }
-  }, [canonicalQueue, firstRecord, getRecord, playableRecords]);
+  }, [firstRecord, getRecord, playableRecords]);
   useEffect(() => { currentTimeRef.current = currentTime; }, [currentTime]);
   useEffect(() => { volumeRef.current = volume; }, [volume]);
 
@@ -315,19 +328,21 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
     if (ownerClaimRef.current && ownerClaimRef.current.tabId !== ensureTabId()) return;
     try {
       const hasOverride = (key: keyof SavedPlayerOverrides) => Object.prototype.hasOwnProperty.call(overrides, key);
+      const shuffled = overrides.shuffled ?? isShuffled;
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify({
-        slug: activeRecord.slug,
+        slug: overrides.slug ?? activeRecord.slug,
         currentTime: time,
         volume: overrides.volume ?? volume,
         muted: overrides.muted ?? isMuted,
-        shuffled: overrides.shuffled ?? isShuffled,
+        shuffled,
+        shuffleOrder: shuffled ? overrides.shuffleOrder ?? activeQueue : undefined,
         repeatMode: overrides.repeatMode ?? repeatMode,
         sleepTimer: hasOverride("sleepTimer") ? overrides.sleepTimer ?? null : sleepTimer,
         sleepDeadline: hasOverride("sleepDeadline") ? overrides.sleepDeadline ?? null : sleepDeadlineRef.current,
         savedAt: Date.now()
       } satisfies SavedPlayerState));
     } catch { /* Playback still works if storage is unavailable. */ }
-  }, [activeRecord.slug, ensureTabId, isMuted, isShuffled, repeatMode, sleepTimer, volume]);
+  }, [activeQueue, activeRecord.slug, ensureTabId, isMuted, isShuffled, repeatMode, sleepTimer, volume]);
   const persistThrottled = useCallback((time: number) => {
     const now = Date.now();
     if (now - lastPersistAtRef.current < 5000) return;
@@ -495,8 +510,10 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
     autoplayRef.current = shouldPlay;
     resumeAtRef.current = record?.startOffset ?? 0;
     if (seconds !== undefined) resumeAtRef.current = boundPlaybackTime(seconds, record?.duration ?? 0) ?? resumeAtRef.current;
-    setCurrentTime(0); setDuration(record?.duration ?? 0); setIsPlaying(false); setIsReady(false); setActiveSlug(slug);
-  }, [activeRecord.slug, getAnalysis, getRecord, pauseMedia, playMedia, seek]);
+    // Save the selected mix at once so a reload during loading resumes this set.
+    persist(resumeAtRef.current, { slug });
+    setCurrentTime(resumeAtRef.current); setDuration(record?.duration ?? 0); setIsPlaying(false); setIsReady(false); setActiveSlug(slug);
+  }, [activeRecord.slug, getAnalysis, getRecord, pauseMedia, persist, playMedia, seek]);
 
   const playNext = useCallback(() => {
     const currentIndex = activeQueue.indexOf(activeRecord.slug);
@@ -658,11 +675,12 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
     persist(currentTimeRef.current, { muted: next });
   }, [isMuted, persist]);
   const toggleShuffle = useCallback(() => {
-    const next = !isShuffled;
-    setIsShuffled(next);
-    setQueueOrder(next ? createHandoffOrder(playableRecords, activeRecord.slug) : canonicalQueue);
-    persist(currentTimeRef.current, { shuffled: next });
-  }, [activeRecord.slug, canonicalQueue, isShuffled, persist, playableRecords]);
+    const shuffled = !isShuffled;
+    const shuffleOrder = shuffled ? createHandoffOrder(playableRecords, activeRecord.slug) : [];
+    setIsShuffled(shuffled);
+    setQueueOrder(shuffleOrder);
+    persist(currentTimeRef.current, { shuffled, shuffleOrder });
+  }, [activeRecord.slug, isShuffled, persist, playableRecords]);
   const cycleRepeatMode = useCallback(() => {
     const next = repeatMode === "off" ? "all" : repeatMode === "all" ? "one" : "off";
     setRepeatMode(next);
