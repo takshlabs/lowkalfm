@@ -1,3 +1,4 @@
+import { SiteIcon } from "@/components/SiteIcon";
 import { HomeTransmissionDeck } from "@/components/HomeTransmissionDeck";
 import { HorizontalContentRail } from "@/components/HorizontalContentRail";
 import { MediaFrame } from "@/components/MediaFrame";
@@ -15,7 +16,7 @@ export default function Home() {
         <div className="rinse-hero-copy">
           <h1 id="rinse-hero-title">The city has a frequency.</h1>
           <p>Electronic music curations from the lowkality</p>
-          <SiteLink href={sitePath("/listen")}>Enter soundroom <span aria-hidden="true">↗</span></SiteLink>
+          <SiteLink href={sitePath("/listen")}>Enter soundroom <SiteIcon name="arrow-top-right" size={16} /></SiteLink>
         </div>
         <div className="rinse-hero-art">
           <MediaFrame variant="hero" frameClassName="rinse-hero-frame" src={sitePath("/art/ember-bloom.jpg")} alt="Red and orange flower emerging from a dark field" fill sizes="100vw" priority />
@@ -24,10 +25,10 @@ export default function Home() {
       </section>
 
       <nav className="home-channel-row" aria-label="Lowkal channels">
-        <SiteLink href={sitePath("/listen")}><span className="channel-index">01</span><span className="channel-spectrum" aria-hidden="true"><b /></span><strong>Listen</strong><small>Mixes and sets</small><i aria-hidden="true">↗</i></SiteLink>
-        <SiteLink href={sitePath("/read")}><span className="channel-index">02</span><span className="channel-spectrum" aria-hidden="true"><b /></span><strong>Read</strong><small>City journal · BLR</small><i aria-hidden="true">↗</i></SiteLink>
-        <SiteLink href={sitePath("/go-out")}><span className="channel-index">03</span><span className="channel-spectrum" aria-hidden="true"><b /></span><strong>Go out</strong><small>Bengaluru guide</small><i aria-hidden="true">↗</i></SiteLink>
-        <SiteLink href={sitePath("/listen/archive")}><span className="channel-index">AR</span><span className="channel-spectrum" aria-hidden="true"><b /></span><strong>Archive</strong><small>Recorded in Bengaluru</small><i aria-hidden="true">↗</i></SiteLink>
+        <SiteLink href={sitePath("/listen")}><span className="channel-index">01</span><span className="channel-spectrum" aria-hidden="true"><b /></span><strong>Listen</strong><small>Mixes and sets</small><SiteIcon name="arrow-top-right" className="channel-arrow" size={20} /></SiteLink>
+        <SiteLink href={sitePath("/read")}><span className="channel-index">02</span><span className="channel-spectrum" aria-hidden="true"><b /></span><strong>Read</strong><small>City journal · BLR</small><SiteIcon name="arrow-top-right" className="channel-arrow" size={20} /></SiteLink>
+        <SiteLink href={sitePath("/go-out")}><span className="channel-index">03</span><span className="channel-spectrum" aria-hidden="true"><b /></span><strong>Go out</strong><small>Bengaluru guide</small><SiteIcon name="arrow-top-right" className="channel-arrow" size={20} /></SiteLink>
+        <SiteLink href={sitePath("/listen/archive")}><span className="channel-index">AR</span><span className="channel-spectrum" aria-hidden="true"><b /></span><strong>Archive</strong><small>Recorded in Bengaluru</small><SiteIcon name="arrow-top-right" className="channel-arrow" size={20} /></SiteLink>
       </nav>
 
       <HomeTransmissionDeck />
@@ -42,15 +43,15 @@ export default function Home() {
         <HorizontalContentRail className="city-card-row" ariaLabel="City notes">
           <SiteLink className="city-card" href={sitePath("/read")}>
             <MediaFrame variant="editorial" frameClassName="city-card-frame" src={sitePath("/art/eye-in-hand.jpg")} alt="Green collage of a face, hands, and painted eyes" fill sizes="(max-width: 760px) 88vw, 31vw" />
-            <div><span>Journal · 02</span><h3>Stories behind the sets.</h3><p>Read the room ↗</p></div>
+            <div><span>Journal · 02</span><h3>Stories behind the sets.</h3><p>Read the room <SiteIcon name="arrow-top-right" className="lowkal-icon--inline" /></p></div>
           </SiteLink>
           <SiteLink className="city-card" href={sitePath("/go-out")}>
             <MediaFrame variant="editorial" frameClassName="city-card-frame" src={sitePath("/art/ember-bloom.jpg")} alt="Red and orange flower emerging from a dark field" fill sizes="(max-width: 760px) 88vw, 31vw" />
-            <div><span>City guide · 03</span><h3>Bengaluru is better off-screen.</h3><p>Go out ↗</p></div>
+            <div><span>City guide · 03</span><h3>Bengaluru is better off-screen.</h3><p>Go out <SiteIcon name="arrow-top-right" className="lowkal-icon--inline" /></p></div>
           </SiteLink>
           <SiteLink className="city-card" href={sitePath("/listen/archive")}>
             <MediaFrame variant="editorial" frameClassName="city-card-frame" src={sitePath("/lowkal-002.jpg")} alt="Lowkal 002 archive artwork" fill sizes="(max-width: 760px) 88vw, 31vw" />
-            <div><span>Archive · 01</span><h3>Sessions worth returning to.</h3><p>Browse records ↗</p></div>
+            <div><span>Archive · 01</span><h3>Sessions worth returning to.</h3><p>Browse records <SiteIcon name="arrow-top-right" className="lowkal-icon--inline" /></p></div>
           </SiteLink>
         </HorizontalContentRail>
       </section>
@@ -58,7 +59,7 @@ export default function Home() {
       <aside className="home-open-call">
         <span>Submissions open</span>
         <p>Send us a sound worth keeping.</p>
-        <a href="mailto:hello@lowkal.fm?subject=Open%20frequency">Write to Lowkal ↗</a>
+        <a href="mailto:hello@lowkal.fm?subject=Open%20frequency">Write to Lowkal <SiteIcon name="arrow-top-right" className="lowkal-icon--inline" /></a>
       </aside>
     </main>
   );

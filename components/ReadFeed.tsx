@@ -1,5 +1,6 @@
 "use client";
 
+import { SiteIcon } from "@/components/SiteIcon";
 import { useEffect, useState } from "react";
 import { MediaFrame } from "@/components/MediaFrame";
 import { SiteLink } from "@/components/SiteLink";
@@ -76,7 +77,7 @@ export function ReadFeed({ fallback }: { fallback: Story[] }) {
             <span>Field notes</span>
             <h2>The first stories are being prepared.</h2>
             <p>For programme photographs and new session notices, follow Lowkal on Instagram.</p>
-            <a href="https://www.instagram.com/lowkal.fm/" target="_blank" rel="noreferrer">Open Instagram ↗</a>
+            <a href="https://www.instagram.com/lowkal.fm/" target="_blank" rel="noreferrer">Open Instagram <SiteIcon name="arrow-top-right" className="lowkal-icon--inline" /></a>
           </div>
           <MediaFrame variant="editorial" frameClassName="empty-art-panel read-empty-art" src={sitePath("/art/signal-flowers.jpg")} alt="Pixel-like red flowers on a deep red field" fill sizes="(max-width: 680px) 100vw, 38vw" />
         </div>

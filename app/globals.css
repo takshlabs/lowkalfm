@@ -1128,7 +1128,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .archive-record-caption { display: grid; grid-template-columns: 1fr auto; gap: 5px 18px; font-size: 0.62rem; text-transform: uppercase; }
 .archive-record-caption strong { font-weight: 400; }
 .archive-record-caption small { font-size: inherit; }
-.archive-record-caption small::before { content: "↳ "; color: var(--red); }
+.archive-caption-icon { color: var(--red); }
 .archive-controls { position: relative; z-index: 1; display: flex; justify-content: center; align-items: center; gap: 12px; font-size: 0.6rem; letter-spacing: 0.05em; }
 .archive-controls button { display: grid; place-items: center; width: 27px; height: 27px; padding: 0; border: 1px solid transparent; background: transparent; cursor: pointer; }
 .archive-controls button:hover, .archive-controls button:focus-visible { border-color: var(--ink); outline: none; }
@@ -1281,7 +1281,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .horizontal-content-rail-controls button:hover:not(:disabled),
 .horizontal-content-rail-controls button:focus-visible:not(:disabled) { border-color: var(--lowkal-red); color: #101014; background: var(--lowkal-red); }
 .horizontal-content-rail-controls button:disabled { visibility: hidden; pointer-events: none; }
-.horizontal-content-rail-controls svg { width: 18px; height: 18px; }
+.horizontal-content-rail-controls svg { width: 20px; height: 20px; }
 .transmission-row,
 .city-card-row {
   display: flex;

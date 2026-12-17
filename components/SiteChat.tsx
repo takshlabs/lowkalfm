@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { usePathname } from "next/navigation";
-import { ArrowDown, ArrowUp, Check, Disc3, Pause, Pencil, Play, Reply, Search, Sticker, Timer, X } from "lucide-react";
+import { SiteIcon } from "@/components/SiteIcon";
 import { chatOpenEvent, mixFromLink, type ChatMessage, type MixReference } from "@/lib/chat";
 import { sendChatMessage, watchChat } from "@/lib/chat-client";
 import Image from "next/image";
@@ -211,21 +211,21 @@ export function SiteChat() {
         <h2 id="chat-title">Room chat</h2>
         <button type="button" className="room-name" disabled={sending} aria-label={"Edit nickname, " + name}
           onClick={() => { setNickname(name); setQuery(null); setTray("name"); }}>
-          <span>{name}</span><Pencil size={13} />
+          <span>{name}</span><SiteIcon name="pen" size={13} />
         </button>
-        <button type="button" className="room-icon" onClick={close} aria-label="Close chat"><X /></button>
+        <button type="button" className="room-icon" onClick={close} aria-label="Close chat"><SiteIcon name="close" /></button>
       </header>
 
       {featured && <div className="room-now">
         <button type="button" className="room-cover" aria-label={transport + " " + activeRecord.title}
           onClick={playbackError ? retryPlayback : togglePlayback}>
           <Cover url={activeRecord.artwork} />
-          {isLoading ? <X /> : isPlaying ? <Pause /> : <Play />}
+          {isLoading ? <SiteIcon name="close" /> : isPlaying ? <SiteIcon name="play-pause" /> : <SiteIcon name="play-button" />}
         </button>
         <div><small>{playbackError ? "Retry audio" : isLoading ? "Loading" : isPlaying ? "Now playing" : "On deck"}</small>
           <strong>{activeRecord.title}</strong></div>
         <button type="button" disabled={sending} className="room-cue" onClick={() => attach(moment())}>
-          <Timer size={16} /> Tag moment
+          <SiteIcon name="timer" size={16} /> Tag moment
         </button>
       </div>}
 
@@ -237,7 +237,7 @@ export function SiteChat() {
         }}>
           {!messages.length && !status && <div className="room-empty">
             <div className="room-empty-art" aria-hidden="true">
-              <div className="room-disc"><Disc3 /></div>
+              <div className="room-disc"><SiteIcon name="disc" /></div>
             </div>
             <h3>First one in?</h3>
             <p>Ask for a track ID or give the DJ a rewind.</p>
@@ -265,24 +265,24 @@ export function SiteChat() {
                   <Cover url={record.artwork} />
                   <SiteLink href={sitePath("/listen/archive/" + encodeURIComponent(record.slug))} onClick={close}>{record.title}</SiteLink>
                   {record.playback && <button type="button" onClick={() => playRecord(record.slug, true, message.mix?.seconds ?? undefined)}>
-                    <Play size={14} />{message.mix.seconds === null ? "Play" : formatTime(message.mix.seconds)}
+                    <SiteIcon name="play-button" size={14} />{message.mix.seconds === null ? "Play" : formatTime(message.mix.seconds)}
                   </button>}
                 </div> : <small>Mix unavailable</small>)}
               </div>
               <button type="button" className="room-icon" disabled={sending} aria-label={"Reply to " + message.name}
-                onClick={() => { setReply(message); setMix(message.mix); input.current?.focus(); }}><Reply size={16} /></button>
+                onClick={() => { setReply(message); setMix(message.mix); input.current?.focus(); }}><SiteIcon name="corner-left-up" size={16} /></button>
             </article>;
           })}
         </div>
         {unread > 0 && <button type="button" className="room-unread" onClick={() => {
           follow.current = true; setUnread(0);
           if (list.current) list.current.scrollTop = list.current.scrollHeight;
-        }}><ArrowDown size={15} /> {unread} new</button>}
+        }}><SiteIcon name="arrow-down" size={15} /> {unread} new</button>}
       </div>
 
       {drawer && <section className="room-drawer">
         <header><strong>{searching ? "Pick a mix" : tray === "name" ? "Your nickname" : "Stickers"}</strong>
-          <button className="room-icon" type="button" aria-label="Back to messages" onClick={dismiss}><X size={20} /></button>
+          <button className="room-icon" type="button" aria-label="Back to messages" onClick={dismiss}><SiteIcon name="close" size={20} /></button>
         </header>
         {tray === "name" && <form onSubmit={event => {
           event.preventDefault();
@@ -292,7 +292,7 @@ export function SiteChat() {
           setError(""); dismiss();
         }}>
           <input aria-label="Nickname" value={nickname} onChange={event => setNickname(event.target.value)} maxLength={28} onFocus={event => event.target.select()} />
-          <button disabled={!cleanName} type="submit"><Check size={17} /> Save</button>
+          <button disabled={!cleanName} type="submit"><SiteIcon name="check" size={17} /> Save</button>
         </form>}
         {tray === "stickers" && <>
           <p>Pick a sticker to add it to your draft.</p>
@@ -312,11 +312,11 @@ export function SiteChat() {
       {status && <p className="room-notice" role="status">{status}</p>}
       <form className="room-compose" onSubmit={submit}>
         {error && <p className="room-notice" role="alert">{error}</p>}
-        {reply && <div className="room-chip"><Reply size={15} /><span>{reply.name} · {reply.body}</span>
-          <button type="button" aria-label="Remove reply" disabled={sending} onClick={() => setReply(null)}><X size={16} /></button></div>}
-        {mix && <div className="room-chip"><Disc3 size={16} /><span>{attached?.title ?? mix.slug}</span>
-          {mix.seconds !== null && <button type="button" disabled={sending} aria-label="Remove timestamp" onClick={() => setMix({ ...mix, seconds: null })}>{formatTime(mix.seconds)} ×</button>}
-          <button type="button" aria-label="Remove mix" disabled={sending} onClick={() => setMix(null)}><X size={16} /></button></div>}
+        {reply && <div className="room-chip"><SiteIcon name="corner-left-up" size={15} /><span>{reply.name} · {reply.body}</span>
+          <button type="button" aria-label="Remove reply" disabled={sending} onClick={() => setReply(null)}><SiteIcon name="close" size={16} /></button></div>}
+        {mix && <div className="room-chip"><SiteIcon name="disc" size={16} /><span>{attached?.title ?? mix.slug}</span>
+          {mix.seconds !== null && <button type="button" disabled={sending} aria-label="Remove timestamp" onClick={() => setMix({ ...mix, seconds: null })}>{formatTime(mix.seconds)} <SiteIcon name="close" className="lowkal-icon--inline" /></button>}
+          <button type="button" aria-label="Remove mix" disabled={sending} onClick={() => setMix(null)}><SiteIcon name="close" size={16} /></button></div>}
         <div className="room-entry">
           <textarea ref={input} rows={1} readOnly={sending} aria-label="Message" placeholder="Say something…" maxLength={600} value={body}
             onFocus={() => { setQuery(null); setTray(null); }}
@@ -327,12 +327,12 @@ export function SiteChat() {
               if (!sending && slug && getRecord(slug)) { event.preventDefault(); attach({ slug, seconds: null }); }
             }} />
           <button type="submit" aria-label={cooldown ? "Send in " + cooldown + " seconds" : "Send message"} disabled={!body.trim() || sending || !!cooldown || drawer}>
-            {sending ? "…" : cooldown ? cooldown : <ArrowUp size={22} />}
+            {sending ? "…" : cooldown ? cooldown : <SiteIcon name="arrow-up" size={22} />}
           </button>
         </div>
         <div className="room-tools">
-          <button ref={toolsButton} type="button" disabled={sending} aria-expanded={searching} onClick={() => { setTray(null); setQuery(searching ? null : ""); }}><Search size={16} /> Add mix</button>
-          <button type="button" disabled={sending} aria-expanded={tray === "stickers"} onClick={() => { setQuery(null); setTray(tray === "stickers" ? null : "stickers"); }}><Sticker size={16} /> Stickers</button>
+          <button ref={toolsButton} type="button" disabled={sending} aria-expanded={searching} onClick={() => { setTray(null); setQuery(searching ? null : ""); }}><SiteIcon name="search" size={16} /> Add mix</button>
+          <button type="button" disabled={sending} aria-expanded={tray === "stickers"} onClick={() => { setQuery(null); setTray(tray === "stickers" ? null : "stickers"); }}><SiteIcon name="smile" size={16} /> Stickers</button>
           {body.length > 520 ? <small>{body.length}/600</small> : <button type="button" disabled={sending} onClick={() => suggest("ID?")}>Track ID?</button>}
         </div>
       </form>

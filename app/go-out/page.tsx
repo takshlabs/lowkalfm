@@ -1,3 +1,4 @@
+import { SiteIcon } from "@/components/SiteIcon";
 import type { Metadata } from "next";
 import { MediaFrame } from "@/components/MediaFrame";
 import { UnderConstructionNote } from "@/components/UnderConstructionNote";
@@ -33,7 +34,7 @@ export default function GoOutPage() {
                 <span>Next listing</span>
                 <h3>The next Lowkal gathering will appear here.</h3>
                 <p>Follow Lowkal for the next date.</p>
-                <a href="https://www.instagram.com/lowkal.fm/" target="_blank" rel="noreferrer">Open Instagram ↗</a>
+                <a href="https://www.instagram.com/lowkal.fm/" target="_blank" rel="noreferrer">Open Instagram <SiteIcon name="arrow-top-right" className="lowkal-icon--inline" /></a>
               </div>
             </div>
           ) : null}
@@ -44,7 +45,7 @@ export default function GoOutPage() {
               <div><span>{event.type}</span><h3>{event.title}</h3></div>
               <p><strong>{event.venue}</strong><span>{event.access}</span></p>
               <details className="city-event-details">
-                <summary aria-label={`View details for ${event.title}`}>Details ↘</summary>
+                <summary aria-label={`View details for ${event.title}`}>Details <SiteIcon name="chevron-down" className="lowkal-icon--inline" /></summary>
                 <div><strong>Why Lowkal picked it</strong><span>{event.reason}</span></div>
               </details>
             </article>
@@ -54,7 +55,7 @@ export default function GoOutPage() {
       <section className="city-principle">
         <span className="section-kicker">The Lowkal guide</span>
         <blockquote>“Independent, useful, and clear.”</blockquote>
-        <a href="mailto:hello@lowkal.fm?subject=City%20guide%20suggestion">Suggest something ↗</a>
+        <a href="mailto:hello@lowkal.fm?subject=City%20guide%20suggestion">Suggest something <SiteIcon name="arrow-top-right" className="lowkal-icon--inline" /></a>
       </section>
     </main>
   );

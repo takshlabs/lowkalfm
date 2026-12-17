@@ -1,3 +1,4 @@
+import { SiteIcon } from "@/components/SiteIcon";
 import type { Metadata } from "next";
 import { MediaFrame } from "@/components/MediaFrame";
 import { ReadFeed } from "@/components/ReadFeed";
@@ -28,7 +29,7 @@ export default function ReadPage() {
       <section className="journal-note">
         <span className="section-kicker">Pitch Lowkal</span>
         <h2>A good story can begin with one sound.</h2>
-        <a href="mailto:hello@lowkal.fm?subject=Story%20pitch">Send a short pitch ↗</a>
+        <a href="mailto:hello@lowkal.fm?subject=Story%20pitch">Send a short pitch <SiteIcon name="arrow-top-right" className="lowkal-icon--inline" /></a>
       </section>
     </main>
   );

@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { ArrowLeft, ArrowRight, Pause, Play } from "lucide-react";
+import { SiteIcon } from "@/components/SiteIcon";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { formatTime, SoundRecord } from "@/lib/content";
@@ -188,7 +188,7 @@ function LoadedSoundroomCatalog({ initialMixSlug, autoplay = false }: { initialM
                 </span>
                 <span className="archive-record-caption">
                   <strong>{record.artist}</strong>
-                  <small>{record.series}{record.slug === activeRecord.slug ? isLoading ? " · Loading" : isPlaying ? " · Playing" : " · Current" : ""}</small>
+                  <small><SiteIcon name="corner-right-down" className="lowkal-icon--inline archive-caption-icon" /> {record.series}{record.slug === activeRecord.slug ? isLoading ? " · Loading" : isPlaying ? " · Playing" : " · Current" : ""}</small>
                 </span>
               </button>
             );
@@ -196,9 +196,9 @@ function LoadedSoundroomCatalog({ initialMixSlug, autoplay = false }: { initialM
         </div>
 
         <div className="archive-controls" aria-label="Archive controls">
-          <button type="button" onClick={() => move(-1)} aria-label="Previous record"><ArrowLeft className="lowkal-icon" aria-hidden="true" /></button>
+          <button type="button" onClick={() => move(-1)} aria-label="Previous record"><SiteIcon name="arrow-long-left" /></button>
           <span>{String(selectedIndex + 1).padStart(2, "0")} / {String(archiveRecords.length).padStart(2, "0")}</span>
-          <button type="button" onClick={() => move(1)} aria-label="Next record"><ArrowRight className="lowkal-icon" aria-hidden="true" /></button>
+          <button type="button" onClick={() => move(1)} aria-label="Next record"><SiteIcon name="arrow-long-right" /></button>
         </div>
       </div>
 
@@ -229,7 +229,7 @@ function LoadedSoundroomCatalog({ initialMixSlug, autoplay = false }: { initialM
           </div>
           <div className="archive-actions">
             <button type="button" className="archive-play" onClick={handlePlay} disabled={!playable} aria-label={`${playLabel} — ${selected.title}`}>
-              {selectedIsActive && (isPlaying || isLoading) ? <Pause aria-hidden="true" /> : <Play aria-hidden="true" />}
+              {selectedIsActive && (isPlaying || isLoading) ? <SiteIcon name="play-pause" /> : <SiteIcon name="play-button" />}
               <span>{playLabel}</span>
             </button>
             <MixShareButton slug={selected.slug} title={selected.title} variant="archive" />

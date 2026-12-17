@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, ArrowRight } from "lucide-react";
+import { SiteIcon } from "@/components/SiteIcon";
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 
 type HorizontalContentRailProps = {
@@ -52,10 +52,10 @@ export function HorizontalContentRail({ ariaLabel, className, children }: Horizo
       {scrollState.canGoBack || scrollState.canGoForward ? (
         <div className="horizontal-content-rail-controls" aria-label={`${ariaLabel} navigation`}>
           <button type="button" onClick={() => move(-1)} disabled={!scrollState.canGoBack} aria-label={`Previous ${ariaLabel}`}>
-            <ArrowLeft className="lowkal-icon" aria-hidden="true" />
+            <SiteIcon name="arrow-long-left" />
           </button>
           <button type="button" onClick={() => move(1)} disabled={!scrollState.canGoForward} aria-label={`Next ${ariaLabel}`}>
-            <ArrowRight className="lowkal-icon" aria-hidden="true" />
+            <SiteIcon name="arrow-long-right" />
           </button>
         </div>
       ) : null}

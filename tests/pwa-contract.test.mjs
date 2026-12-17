@@ -84,8 +84,11 @@ test('Soundroom does not depend on runtime third-party utility CSS', async () =>
   assert.doesNotMatch(html, /cdn\.tailwindcss\.com/);
   assert.doesNotMatch(html, /fonts\.googleapis\.com/);
   assert.match(html, /href="\.\/tailwind\.css"/);
-  assert.match(html, /href="\.\/material-symbols\.css"/);
   await access(new URL('public/soundroom/tailwind.css', root));
-  await access(new URL('public/soundroom/material-symbols.woff2', root));
-  assert.ok((await stat(new URL('public/soundroom/material-symbols.woff2', root))).size < 50_000);
+  const sprite = new URL('public/icons/css-gg.svg', root);
+  const symbols = new Set(Array.from((await readFile(sprite, 'utf8')).matchAll(/<symbol id="([^"]+)"/g), ([, id]) => id));
+  const references = Array.from(html.matchAll(/href="\.\.\/icons\/css-gg\.svg#([^"]+)"/g), ([, id]) => id);
+  assert.ok(references.length > 0);
+  for (const id of references) assert.ok(symbols.has(id), `Missing Soundroom icon ${id}`);
+  assert.ok((await stat(sprite)).size < 24_000);
 });

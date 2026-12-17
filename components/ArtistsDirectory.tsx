@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { ArrowUpRight, MapPin, Pause, Play } from "lucide-react";
+import { SiteIcon } from "@/components/SiteIcon";
 import { usePathname } from "next/navigation";
 import { MediaFrame } from "@/components/MediaFrame";
 import { MixShareButton } from "@/components/MixShareButton";
@@ -58,7 +58,7 @@ function ArtistFocusPlayer({ record }: { record: SoundRecord }) {
     <div className={`artist-focus-player${playing ? " is-playing" : ""}`}>
       <span className="artist-focus-player-art"><Image src={sanityImageUrl(record.artwork, 192)} alt="" fill sizes="88px" /></span>
       <button type="button" onClick={() => isActive ? togglePlayback() : playRecord(record.slug)} aria-label={`${playing ? "Pause" : "Play"} ${record.title}`}>
-        {playing ? <Pause className="lowkal-icon" aria-hidden="true" /> : <Play className="lowkal-icon" aria-hidden="true" />}
+        {playing ? <SiteIcon name="play-pause" /> : <SiteIcon name="play-button" />}
       </button>
       <div className="artist-focus-player-copy">
         <span><i aria-hidden="true" /> {playing ? "Playing now" : "Artist focus"}</span>
@@ -115,8 +115,8 @@ export function ArtistsDirectory() {
           <header><span className="section-kicker">01 · Profile</span><p>The person behind the selections.</p></header>
           <div className="artist-profile-bio"><ArtistBio blocks={artist.bio} fallback={artist.shortBio} /></div>
           <aside className="artist-profile-links">
-            <SiteLink href={sitePath("/artists")}>All artists ←</SiteLink>
-            {artist.links.map((link) => <a key={link.url} href={link.url} target="_blank" rel="noreferrer">{link.label} <ArrowUpRight className="lowkal-icon" aria-hidden="true" /></a>)}
+            <SiteLink href={sitePath("/artists")}>All artists <SiteIcon name="arrow-long-left" className="lowkal-icon--inline" /></SiteLink>
+            {artist.links.map((link) => <a key={link.url} href={link.url} target="_blank" rel="noreferrer">{link.label} <SiteIcon name="arrow-top-right" /></a>)}
           </aside>
         </section>
 
@@ -130,7 +130,7 @@ export function ArtistsDirectory() {
                   <span className="artist-mix-art"><Image src={sanityImageUrl(record.artwork, 320)} alt="" fill sizes="140px" /></span>
                   <div><small>{record.series}</small><strong>{record.title}</strong><em>{record.date} / {record.genres.slice(0, 2).join(" · ")}</em><MixListenCount record={record} /></div>
                   <span className="artist-mix-actions">
-                    <SiteLink href={sitePath(`/listen/archive/${encodeURIComponent(record.slug)}`)} aria-label={`Open ${record.title} in the Archive`}><ArrowUpRight className="lowkal-icon" aria-hidden="true" /></SiteLink>
+                    <SiteLink href={sitePath(`/listen/archive/${encodeURIComponent(record.slug)}`)} aria-label={`Open ${record.title} in the Archive`}><SiteIcon name="arrow-top-right" /></SiteLink>
                     <MixShareButton slug={record.slug} title={record.title} variant="artist" />
                   </span>
                 </article>
@@ -140,7 +140,7 @@ export function ArtistsDirectory() {
                   <span className="artist-mix-index">EXT—{String(index + 1).padStart(2, "0")}</span>
                   {mix.artwork ? <span className="artist-mix-art"><Image src={sanityImageUrl(mix.artwork, 320)} alt="" fill sizes="140px" /></span> : <span className="artist-mix-art artist-mix-art--type">{mix.platform.slice(0, 2)}</span>}
                   <div><small>{mix.platform}</small><strong>{mix.title}</strong><em>{mix.note || "External transmission"}</em></div>
-                  <ArrowUpRight className="lowkal-icon" aria-hidden="true" />
+                  <SiteIcon name="arrow-top-right" />
                 </a>
               ))}
             </div>
@@ -159,7 +159,7 @@ export function ArtistsDirectory() {
                     <h3>{production.title}</h3>
                     {production.artwork ? <span className="artist-production-art"><Image src={sanityImageUrl(production.artwork)} alt="" fill sizes="(max-width: 760px) 100vw, 42vw" /></span> : null}
                     {embedUrl ? <iframe src={embedUrl} title={`Spotify player for ${production.title}`} width="100%" height="152" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy" /> : null}
-                    {production.externalUrl ? <a href={production.externalUrl} target="_blank" rel="noreferrer">Open release <ArrowUpRight className="lowkal-icon" aria-hidden="true" /></a> : null}
+                    {production.externalUrl ? <a href={production.externalUrl} target="_blank" rel="noreferrer">Open release <SiteIcon name="arrow-top-right" /></a> : null}
                   </article>
                 );
               })}
@@ -173,17 +173,17 @@ export function ArtistsDirectory() {
             <div className="artist-field-note-grid">
               {artist.fieldNotes.map((note, index) => (
                 <article key={`${note.placeName}-${index}`}>
-                  <div><span>FN—{String(index + 1).padStart(2, "0")}</span><MapPin className="lowkal-icon" aria-hidden="true" /></div>
+                  <div><span>FN—{String(index + 1).padStart(2, "0")}</span><SiteIcon name="pin" /></div>
                   <h3>{note.placeName}</h3><small>{note.area}</small><blockquote>“{note.note}”</blockquote>
                   <div className="artist-field-note-tags">{note.tags.map((tag) => <span key={tag}>{tag}</span>)}</div>
-                  <footer>{note.goOutSlug ? <SiteLink href={sitePath(`/go-out#${note.goOutSlug}`)}>Open in Go Out ↗</SiteLink> : null}{note.mapUrl ? <a href={note.mapUrl} target="_blank" rel="noreferrer">Map ↗</a> : null}</footer>
+                  <footer>{note.goOutSlug ? <SiteLink href={sitePath(`/go-out#${note.goOutSlug}`)}>Open in Go Out <SiteIcon name="arrow-top-right" className="lowkal-icon--inline" /></SiteLink> : null}{note.mapUrl ? <a href={note.mapUrl} target="_blank" rel="noreferrer">Map <SiteIcon name="arrow-top-right" className="lowkal-icon--inline" /></a> : null}</footer>
                 </article>
               ))}
             </div>
           </section>
         ) : null}
 
-        <footer className="artist-profile-footer"><span>Lowkal artist file / {artist.name}</span><SiteLink href={sitePath("/artists")}>All artist files →</SiteLink></footer>
+        <footer className="artist-profile-footer"><span>Lowkal artist file / {artist.name}</span><SiteLink href={sitePath("/artists")}>All artist files <SiteIcon name="arrow-long-right" className="lowkal-icon--inline" /></SiteLink></footer>
       </main>
     );
   }

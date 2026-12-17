@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Share2 } from "lucide-react";
+import { SiteIcon } from "@/components/SiteIcon";
 import { useEffect, useRef, useState } from "react";
 import { sitePath } from "@/lib/site-path";
 
@@ -62,7 +62,7 @@ export function MixShareButton({ slug, title, variant }: MixShareButtonProps) {
       title={actionLabel}
       data-state={status}
     >
-      {status === "copied" ? <Check className="lowkal-icon" aria-hidden="true" /> : <Share2 className="lowkal-icon" aria-hidden="true" />}
+      {status === "copied" ? <SiteIcon name="check" /> : <SiteIcon name="share" />}
       <span aria-hidden="true">{feedback}</span>
       <span className="sr-only" aria-live="polite">{status === "copied" ? `Link copied for ${title}` : status === "error" ? `Could not copy the link for ${title}` : ""}</span>
     </button>

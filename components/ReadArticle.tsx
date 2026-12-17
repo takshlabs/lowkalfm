@@ -1,5 +1,6 @@
 "use client";
 
+import { SiteIcon } from "@/components/SiteIcon";
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { PortableText, type PortableTextComponents } from "@portabletext/react";
@@ -52,7 +53,7 @@ function Article({ slug }: { slug: string }) {
 
   if (!post) return (
     <main id="main-content" tabIndex={-1} className="reader-page">
-      <SiteLink className="reader-back" href="/read">← Back to Read</SiteLink>
+      <SiteLink className="reader-back" href="/read"><SiteIcon name="arrow-long-left" className="lowkal-icon--inline" /> Back to Read</SiteLink>
       {failed ? <p className="reader-status" role="alert">Cannot load the story. <button type="button" onClick={() => {
         setFailed(false);
         setAttempt(value => value + 1);
@@ -63,7 +64,7 @@ function Article({ slug }: { slug: string }) {
   return (
     <main id="main-content" tabIndex={-1} className="reader-page">
       <article className="reader-article">
-        <SiteLink className="reader-back" href="/read">← Back to Read</SiteLink>
+        <SiteLink className="reader-back" href="/read"><SiteIcon name="arrow-long-left" className="lowkal-icon--inline" /> Back to Read</SiteLink>
         <span className="section-kicker">{post.type}</span>
         <h1>{post.title}</h1>
         <p className="reader-deck">{post.deck}</p>

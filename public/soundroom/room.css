@@ -3,7 +3,7 @@
 #btn-settings-open:hover { color: #55e93b; border-color: #55e93b55; }
 #btn-share-mix { display: inline-grid; flex: 0 0 auto; width: 38px; height: 38px; padding: 0; place-items: center; border: 1px solid #ffffff1a; border-radius: 50%; background: #ffffff08; color: inherit; }
 #btn-share-mix:hover, #btn-share-mix:focus-visible, #btn-share-mix[data-state="copied"] { color: #0e0e0d; border-color: #55e93b; background: #55e93b; outline: none; }
-#btn-share-mix svg { width: 16px; height: 16px; overflow: visible; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+#btn-share-mix svg { width: 20px; height: 20px; }
 #share-mix-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 #btn-settings-open:focus-visible, #modal-settings :focus-visible { outline: 2px solid #55e93b !important; outline-offset: 4px; }
 button:focus-visible, a:focus-visible, input:focus-visible, [role="button"]:focus-visible { outline: 2px solid #55e93b !important; outline-offset: 4px; }
@@ -17,6 +17,9 @@ button:focus-visible, a:focus-visible, input:focus-visible, [role="button"]:focu
 
 #main-genre { min-width: 0; margin-right: 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #main-genre + div { flex-shrink: 0; }
+#btn-main-replay-10, #btn-main-forward-30 { gap: 2px; }
+.seek-seconds { font-size: 10px; }
+
 #main-waveform { height: 42px; min-height: 42px; }
 #modal-settings[hidden] { display: none !important; }
 #modal-tracklist[hidden] { display: none !important; }

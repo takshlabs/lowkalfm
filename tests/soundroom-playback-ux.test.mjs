@@ -11,6 +11,14 @@ function harness() {
       textContent: '', attrs: {}, style: { setProperty() {} },
       classList: { add() {}, remove() {}, toggle() {} },
       setAttribute(key, value) { this.attrs[key] = String(value); },
+      querySelector(selector) {
+        assert.equal(selector, 'use');
+        return this.use ??= {
+          href: '',
+          getAttribute() { return this.href; },
+          setAttribute(key, value) { assert.equal(key, 'href'); this.href = value; },
+        };
+      },
     });
     return elements.get(id);
   };
@@ -42,6 +50,7 @@ test('external loading is truthful and can be cancelled without starting local a
   const { app, get, messages, state } = harness();
   state({ isLoading: true, isReady: false });
   assert.equal(get('main-status-text').textContent, 'Loading');
+  assert.equal(get('icon-main-play').use.href, '../icons/css-gg.svg#play-pause');
   for (const id of ['btn-main-play', 'btn-mini-play']) {
     assert.equal(get(id).disabled, false);
     assert.equal(get(id).attrs['aria-label'], 'Cancel loading');
@@ -69,7 +78,7 @@ test('errors expose retry on both surfaces and clear on older state messages', (
   assert.equal(get('main-status-text').textContent, 'Playback failed');
   assert.equal(get('main-status-text').attrs['aria-label'], 'Audio could not load.');
   assert.match(get('mini-subtext').textContent, /Playback failed/);
-  assert.equal(get('icon-mini-play').textContent, 'refresh');
+  assert.equal(get('icon-mini-play').use.href, '../icons/css-gg.svg#sync');
   assert.equal(get('btn-main-play').attrs['aria-label'], 'Retry playback');
   assert.equal(get('btn-mini-play').attrs['aria-label'], 'Retry playback');
   app.togglePlayback();

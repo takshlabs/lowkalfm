@@ -21,12 +21,12 @@ body :is(p, span, small, a, button, label, summary, time, output, li, strong, in
   outline-offset: 4px;
 }
 
-/* Signal controls give every icon the same sharp, broadcast-console character. */
-.lowkal-icon { stroke-width: 2.25; transition: transform 180ms var(--lowkal-ease), stroke-width 180ms var(--lowkal-ease); }
+.lowkal-icon { flex-shrink: 0; transition: transform 180ms var(--lowkal-ease); }
+.lowkal-icon--inline { width: 1.35em; height: 1.35em; vertical-align: -0.29em; }
 button:hover .lowkal-icon,
 button:focus-visible .lowkal-icon,
 a:hover .lowkal-icon,
-a:focus-visible .lowkal-icon { transform: translate(1px, -1px); stroke-width: 2.6; }
+a:focus-visible .lowkal-icon { transform: translate(1px, -1px); }
 
 /* The header works as a compact station ident, not a generic site bar. */
 .site-header {
@@ -132,9 +132,9 @@ a:focus-visible .lowkal-icon { transform: translate(1px, -1px); stroke-width: 2.
 .home-channel-row a { transition: color 180ms ease, background-color 180ms ease; }
 .home-channel-row .channel-spectrum { opacity: 0.76; }
 .home-channel-row strong { line-height: 0.88; }
-.home-channel-row i { color: var(--lowkal-red); transition: transform 180ms var(--lowkal-ease); }
-.home-channel-row a:hover i,
-.home-channel-row a:focus-visible i { transform: translate(3px, -3px); }
+.home-channel-row .channel-arrow { color: var(--lowkal-red); transition: transform 180ms var(--lowkal-ease); }
+.home-channel-row a:hover .channel-arrow,
+.home-channel-row a:focus-visible .channel-arrow { transform: translate(3px, -3px); }
 
 .home-transmissions,
 .home-city {
@@ -305,7 +305,6 @@ a:focus-visible .lowkal-icon { transform: translate(1px, -1px); stroke-width: 2.
   z-index: 1;
   width: 15px;
   height: 15px;
-  stroke-width: 2.4;
 }
 .lowkal-player--compact .lowkal-player-room:hover,
 .lowkal-player--compact .lowkal-player-room:focus-visible { background: var(--lowkal-red); }
@@ -339,7 +338,7 @@ a:focus-visible .lowkal-icon { transform: translate(1px, -1px); stroke-width: 2.
   box-shadow: 0 0 7px rgba(240, 68, 55, 0.9);
   content: "";
 }
-.transmission-media > button svg { width: 13px; height: 13px; transform: translateX(1px); }
+.transmission-media > button svg { width: 20px; height: 20px; }
 .transmission-media > button:hover,
 .transmission-media > button:focus-visible {
   color: #f1ece1;
@@ -408,5 +407,5 @@ a:focus-visible .lowkal-icon { transform: translate(1px, -1px); stroke-width: 2.
   .brand-lockup .media-frame,
   .artist-directory-card,
   .transmission-media > button,
-  .home-channel-row i { transition: none; }
+  .home-channel-row .channel-arrow { transition: none; }
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
-import { ArrowDownRight, Search, X } from "lucide-react";
+import { SiteIcon } from "@/components/SiteIcon";
 import type { SoundRecord } from "@/lib/content";
 import { indexMixes, searchMixes } from "@/lib/mix-search";
 
@@ -24,7 +24,7 @@ export function ArchiveSearch({ records, onSelect }: { records: SoundRecord[]; o
   return (
     <div className="archive-search" role="search">
       <div className="archive-search-field">
-        <Search size={18} aria-hidden="true" />
+        <SiteIcon name="search" size={18} />
         <input ref={input} type="search" value={query} placeholder="Artist, genre, mix or track"
           aria-label="Search the archive by artist, genre, mix or track" autoComplete="off"
           onChange={event => setQuery(event.target.value)}
@@ -32,7 +32,7 @@ export function ArchiveSearch({ records, onSelect }: { records: SoundRecord[]; o
             if (event.key === "Escape" && query) { event.preventDefault(); clear(); }
             if (event.key === "Enter" && !event.nativeEvent.isComposing && results.length) select(results[0].record);
           }} />
-        {query && <button type="button" aria-label="Clear search" onClick={clear}><X size={18} /></button>}
+        {query && <button type="button" aria-label="Clear search" onClick={clear}><SiteIcon name="close" size={18} /></button>}
       </div>
       <span className="archive-search-status" role="status">
         {query.trim() && (results.length ? results.length + (results.length === 1 ? " record" : " records") : "No matches. Try another artist or genre.")}
@@ -43,7 +43,7 @@ export function ArchiveSearch({ records, onSelect }: { records: SoundRecord[]; o
             <span><strong>{record.artist}</strong> · {record.title}
               <small>{track ? "Track · " + [track.artist, track.title].filter(Boolean).join(" — ") : [record.series, ...record.genres].join(" / ")}</small>
             </span>
-            <ArrowDownRight size={18} aria-hidden="true" />
+            <SiteIcon name="arrow-bottom-right" size={18} />
           </button>
         </li>)}
       </ul>}

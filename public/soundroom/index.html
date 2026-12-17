@@ -31,7 +31,6 @@
   
   <!-- CSS & Fonts -->
   <link rel="stylesheet" href="./tailwind.css"/>
-  <link rel="stylesheet" href="./material-symbols.css"/>
   <link rel="stylesheet" href="./waveform.css"/>
 
   <style>
@@ -82,8 +81,12 @@
     }
 
 
-    .material-symbols-outlined {
-      font-family: "Material Symbols Outlined" !important;
+    .soundroom-icon {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      flex-shrink: 0;
+      vertical-align: middle;
     }
 
     /* Force cursor none for interactive elements */
@@ -259,7 +262,7 @@
     <!-- Left Navigation Arrow (Symmetric page swap) -->
     <div class="flex items-center gap-6">
       <a class="flex items-center gap-2 font-display font-bold text-sm tracking-wider uppercase hover:text-primary transition-all duration-300 focus:outline-none" id="header-nav-btn" href="../listen/archive" target="_top">
-        <span class="material-symbols-outlined text-xl" id="header-nav-icon">arrow_forward</span>
+        <svg id="header-nav-icon" viewBox="0 0 24 24" class="soundroom-icon text-xl" aria-hidden="true" focusable="false"><use href="../icons/css-gg.svg#arrow-long-right"/></svg>
         <span id="header-nav-text">Enter Archive</span>
       </a>
     </div>
@@ -280,11 +283,11 @@
         </span>
       </button>
       <button class="flex items-center gap-2 font-display font-bold text-sm tracking-wider uppercase hover:text-primary transition-colors py-2 px-4 rounded-full border border-white/10 hover:border-primary/30 bg-surface/30 backdrop-blur-md" id="btn-tracklist-open" aria-label="Tracklist" aria-controls="modal-tracklist" aria-expanded="false">
-        <span class="material-symbols-outlined text-lg">format_list_numbered</span>
+        <svg viewBox="0 0 24 24" class="soundroom-icon text-lg" aria-hidden="true" focusable="false"><use href="../icons/css-gg.svg#play-list"/></svg>
         <span>tracklist</span>
       </button>
       <button id="btn-share-mix" type="button" aria-label="Copy mix link">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="m8.2 10.8 7.6-4.4M8.2 13.2l7.6 4.4"/></svg>
+        <svg viewBox="0 0 24 24" class="soundroom-icon" aria-hidden="true" focusable="false"><use href="../icons/css-gg.svg#share"/></svg>
         <span id="share-mix-label">Copy link</span>
       </button>
       <button id="patterns-open" type="button" aria-label="Explore visual patterns" title="Explore visual patterns" aria-haspopup="dialog" aria-controls="patterns-view" hidden>
@@ -292,7 +295,7 @@
           <ellipse cx="12" cy="12" rx="4.5" ry="10"/><ellipse cx="12" cy="12" rx="4.5" ry="10" transform="rotate(60 12 12)"/><ellipse cx="12" cy="12" rx="4.5" ry="10" transform="rotate(120 12 12)"/>
         </svg>
       </button>
-      <button id="btn-settings-open" type="button" aria-label="Open settings" aria-controls="modal-settings" aria-expanded="false" aria-haspopup="dialog"><span class="material-symbols-outlined" aria-hidden="true">settings</span></button>
+      <button id="btn-settings-open" type="button" aria-label="Open settings" aria-controls="modal-settings" aria-expanded="false" aria-haspopup="dialog"><svg viewBox="0 0 24 24" class="soundroom-icon" aria-hidden="true" focusable="false"><use href="../icons/css-gg.svg#options"/></svg></button>
     </div>
   </header>
 
@@ -313,7 +316,7 @@
             <p class="text-primary font-display font-bold text-xs tracking-widest uppercase" id="main-genre" aria-live="polite">GENRE</p>
             <div class="flex items-center gap-1.5">
               <a id="main-youtube-video" class="inline-flex items-center justify-center w-7 h-7 mr-1 rounded-full border border-white/10 text-white/60 hover:text-primary hover:border-primary/30 transition-colors" target="_blank" rel="noopener noreferrer" aria-label="Watch this mix on YouTube" title="Watch on YouTube" hidden>
-                <span class="material-symbols-outlined text-lg" aria-hidden="true">smart_display</span>
+                <svg viewBox="0 0 24 24" class="soundroom-icon text-lg" aria-hidden="true" focusable="false"><use href="../icons/css-gg.svg#youtube"/></svg>
               </a>
               <span class="w-2.5 h-2.5 rounded-full bg-muted" id="main-status-dot"></span>
               <span class="text-[9px] font-bold tracking-widest text-muted uppercase font-ui" id="main-status-text">OFFLINE</span>
@@ -337,47 +340,47 @@
             <div class="flex items-center justify-between px-2 mb-6">
               <!-- Shuffle -->
               <button class="text-muted hover:text-primary transition-colors focus:outline-none flex items-center justify-center" id="btn-main-shuffle" title="Shuffle by sound and tracklist" aria-label="Shuffle mixes by sound and tracklist">
-                <span class="material-symbols-outlined text-xl">shuffle</span>
+                <svg viewBox="0 0 24 24" class="soundroom-icon text-xl" aria-hidden="true" focusable="false"><use href="../icons/css-gg.svg#arrows-exchange-alt"/></svg>
               </button>
               
               <!-- Replay 10s -->
               <button class="text-muted hover:text-primary transition-colors focus:outline-none flex items-center justify-center" id="btn-main-replay-10" title="Rewind 10s" aria-label="Rewind 10 seconds">
-                <span class="material-symbols-outlined text-2xl">replay_10</span>
+                <svg viewBox="0 0 24 24" class="soundroom-icon text-xl" aria-hidden="true" focusable="false"><use href="../icons/css-gg.svg#undo"/></svg><span class="seek-seconds" aria-hidden="true">10</span>
               </button>
               
               <!-- Skip Previous -->
               <button class="text-white hover:text-primary transition-colors focus:outline-none flex items-center justify-center" id="btn-main-prev" title="Previous Mix" aria-label="Previous mix">
-                <span class="material-symbols-outlined text-3xl" style="font-variation-settings: 'FILL' 1;">skip_previous</span>
+                <svg viewBox="0 0 24 24" class="soundroom-icon text-3xl" aria-hidden="true" focusable="false"><use href="../icons/css-gg.svg#play-track-prev"/></svg>
               </button>
               
               <!-- Circular Play / Pause (Massive center) -->
               <button class="w-14 h-14 rounded-full bg-primary flex items-center justify-center text-background-base hover:scale-105 active:scale-95 transition-transform shadow-lg focus:outline-none" id="btn-main-play" aria-label="Play / Pause">
-                <span class="material-symbols-outlined text-3.5xl" id="icon-main-play" style="font-variation-settings: 'FILL' 1;">play_arrow</span>
+                <svg id="icon-main-play" viewBox="0 0 24 24" class="soundroom-icon text-3.5xl" aria-hidden="true" focusable="false"><use href="../icons/css-gg.svg#play-button"/></svg>
               </button>
               
               <!-- Skip Next -->
               <button class="text-white hover:text-primary transition-colors focus:outline-none flex items-center justify-center" id="btn-main-next" title="Next Mix" aria-label="Next mix">
-                <span class="material-symbols-outlined text-3xl" style="font-variation-settings: 'FILL' 1;">skip_next</span>
+                <svg viewBox="0 0 24 24" class="soundroom-icon text-3xl" aria-hidden="true" focusable="false"><use href="../icons/css-gg.svg#play-track-next"/></svg>
               </button>
               
               <!-- Forward 30s -->
               <button class="text-muted hover:text-primary transition-colors focus:outline-none flex items-center justify-center" id="btn-main-forward-30" title="Forward 30s" aria-label="Forward 30 seconds">
-                <span class="material-symbols-outlined text-2xl">forward_30</span>
+                <svg viewBox="0 0 24 24" class="soundroom-icon text-xl" aria-hidden="true" focusable="false"><use href="../icons/css-gg.svg#redo"/></svg><span class="seek-seconds" aria-hidden="true">30</span>
               </button>
               
               <!-- Repeat Loop -->
               <button class="text-muted hover:text-primary transition-colors focus:outline-none flex items-center justify-center" id="btn-main-repeat" title="Repeat Mix" aria-label="Repeat mix">
-                <span class="material-symbols-outlined text-xl">repeat</span>
+                <svg viewBox="0 0 24 24" class="soundroom-icon text-xl" aria-hidden="true" focusable="false"><use href="../icons/css-gg.svg#repeat"/></svg>
               </button>
             </div>
 
             <!-- Volume Control Bar -->
             <div class="flex items-center gap-3 w-[90%] mx-auto text-muted">
               <button class="focus:outline-none hover:text-primary" id="btn-volume-mute" title="Mute/Unmute" aria-label="Mute">
-                <span class="material-symbols-outlined text-lg" id="icon-volume-low">volume_mute</span>
+                <svg id="icon-volume-low" viewBox="0 0 24 24" class="soundroom-icon text-lg" aria-hidden="true" focusable="false"><use href="../icons/css-gg.svg#volume-low"/></svg>
               </button>
               <input class="w-full" id="main-volume-slider" aria-label="Volume" aria-valuetext="60 percent" max="100" min="0" type="range" value="60"/>
-              <span class="material-symbols-outlined text-lg">volume_up</span>
+              <svg viewBox="0 0 24 24" class="soundroom-icon text-lg" aria-hidden="true" focusable="false"><use href="../icons/css-gg.svg#volume"/></svg>
             </div>
           </div>
         </div>
@@ -399,7 +402,7 @@
             <p class="text-white/60 text-sm leading-relaxed font-ui" id="detail-artist-bio">
               Artist bio copy goes here.
             </p>
-            <a id="detail-artist-link" target="_top" class="inline-block text-primary text-xs font-bold uppercase tracking-widest hover:underline" hidden>Open artist page ↗</a>
+            <a id="detail-artist-link" target="_top" class="inline-block text-primary text-xs font-bold uppercase tracking-widest hover:underline" hidden>Open artist page <svg viewBox="0 0 24 24" class="soundroom-icon" aria-hidden="true" focusable="false"><use href="../icons/css-gg.svg#arrow-top-right"/></svg></a>
           </div>
         </div>
       </div>
@@ -432,15 +435,15 @@
         <!-- Right Controls -->
         <div class="flex items-center gap-3 shrink-0 ml-4">
           <a id="mini-youtube-video" class="w-10 h-10 bg-surface border border-white/10 hover:border-primary/30 rounded-full flex items-center justify-center text-white hover:text-primary hover:scale-105 active:scale-95 transition-all focus:outline-none" target="_blank" rel="noopener noreferrer" aria-label="Watch this mix on YouTube" title="Watch on YouTube" hidden>
-            <span class="material-symbols-outlined text-2xl" aria-hidden="true">smart_display</span>
+            <svg viewBox="0 0 24 24" class="soundroom-icon text-2xl" aria-hidden="true" focusable="false"><use href="../icons/css-gg.svg#youtube"/></svg>
           </a>
           <!-- Play / Pause -->
           <button class="w-10 h-10 bg-primary rounded-full flex items-center justify-center text-background-base hover:scale-105 active:scale-95 transition-transform focus:outline-none" id="btn-mini-play" aria-label="Play/Pause">
-            <span class="material-symbols-outlined text-2.5xl" id="icon-mini-play" style="font-variation-settings: 'FILL' 1;">play_arrow</span>
+            <svg id="icon-mini-play" viewBox="0 0 24 24" class="soundroom-icon text-2.5xl" aria-hidden="true" focusable="false"><use href="../icons/css-gg.svg#play-button"/></svg>
           </button>
           <!-- Maximize -->
           <button class="w-10 h-10 bg-surface border border-white/10 hover:border-primary/30 rounded-full flex items-center justify-center text-white hover:text-primary hover:scale-105 active:scale-95 transition-all focus:outline-none" id="btn-mini-maximize" aria-label="Maximize Player" title="Back to Main Player">
-            <span class="material-symbols-outlined text-2xl">open_in_full</span>
+            <svg viewBox="0 0 24 24" class="soundroom-icon text-2xl" aria-hidden="true" focusable="false"><use href="../icons/css-gg.svg#expand"/></svg>
           </button>
         </div>
         <div id="mini-waveform" role="slider" tabindex="-1" aria-label="Mini player playback position" aria-disabled="true" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0"></div>
@@ -473,7 +476,7 @@
           type="button"
           aria-label="Close tracklist"
           style="background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); border-radius: 50%; backdrop-filter: blur(12px);">
-          <span class="material-symbols-outlined text-xl">close</span>
+          <svg viewBox="0 0 24 24" class="soundroom-icon text-xl" aria-hidden="true" focusable="false"><use href="../icons/css-gg.svg#close"/></svg>
         </button>
       </div>
 
@@ -493,18 +496,18 @@
   </div>
 
   <dialog id="patterns-view" aria-label="Soundroom patterns">
-    <form method="dialog"><button id="patterns-close" aria-label="Return to player" title="Return to player" autofocus>×</button></form>
+    <form method="dialog"><button id="patterns-close" aria-label="Return to player" title="Return to player" autofocus><svg viewBox="0 0 24 24" class="soundroom-icon" aria-hidden="true" focusable="false"><use href="../icons/css-gg.svg#close"/></svg></button></form>
     <div class="pattern-controls">
-      <button id="pattern-prev" type="button" title="Previous pattern" aria-label="Previous pattern">‹</button>
+      <button id="pattern-prev" type="button" title="Previous pattern" aria-label="Previous pattern"><svg viewBox="0 0 24 24" class="soundroom-icon" aria-hidden="true" focusable="false"><use href="../icons/css-gg.svg#chevron-left"/></svg></button>
       <select id="pattern-choice" aria-label="Visual pattern"></select>
-      <button id="pattern-next" type="button" title="Next pattern" aria-label="Next pattern">›</button>
+      <button id="pattern-next" type="button" title="Next pattern" aria-label="Next pattern"><svg viewBox="0 0 24 24" class="soundroom-icon" aria-hidden="true" focusable="false"><use href="../icons/css-gg.svg#chevron-right"/></svg></button>
       <button id="pattern-auto" type="button" aria-pressed="true" title="Change patterns during playback">Auto</button>
     </div>
   </dialog>
 
   <div id="modal-settings" role="dialog" aria-modal="true" aria-labelledby="settings-title" hidden inert>
     <div class="settings-card">
-      <div class="settings-heading"><h2 id="settings-title">Room settings</h2><button id="btn-settings-close" type="button" aria-label="Close settings">×</button></div>
+      <div class="settings-heading"><h2 id="settings-title">Room settings</h2><button id="btn-settings-close" type="button" aria-label="Close settings"><svg viewBox="0 0 24 24" class="soundroom-icon" aria-hidden="true" focusable="false"><use href="../icons/css-gg.svg#close"/></svg></button></div>
       <section class="settings-cues" aria-labelledby="cues-title"><div class="settings-section-head"><h3 id="cues-title">Cue points</h3><button id="cue-add" type="button" disabled>Save current time</button></div><p id="cue-status" role="status">Play a mix to save a cue point.</p><ol id="cue-list" aria-label="Saved cue points"></ol></section>
       <section class="settings-waterfall" aria-labelledby="waterfall-title"><h3 id="waterfall-title">Spectrum waterfall</h3><div class="waterfall-frame"><canvas id="waterfall-canvas" role="img" aria-label="Live frequency history, low frequencies at the bottom and high frequencies at the top"></canvas><span class="waterfall-low" aria-hidden="true">30 Hz</span><span class="waterfall-high" aria-hidden="true">16 kHz</span></div><p id="waterfall-status" role="status">Play direct audio to see its spectrum.</p></section>
       <section class="settings-volume" aria-labelledby="volume-title"><h3 id="volume-title">Playback level</h3><label for="mixer-master">Lowkal volume</label><input id="mixer-master" type="range" min="0" max="100" step="1" value="60"/><output id="mixer-master-value" for="mixer-master">60%</output></section>
@@ -660,6 +663,12 @@
     // APPLICATION STATE MANAGER & ARCHIVE CANVAS PHYSICS
     // -------------------------------------------------------------
     class LowkalApp {
+      setIcon(icon, name) {
+        const use = icon.querySelector('use');
+        const href = `../icons/css-gg.svg#${name}`;
+        if (use.getAttribute('href') !== href) use.setAttribute('href', href);
+      }
+
       constructor() {
         // Active Screen State
         this.currentScreen = 'home'; // 'home', 'archive'
@@ -941,10 +950,10 @@
           const iconSize = mix.cloud.size > 200 ? (mix.cloud.size > 300 ? 'text-4xl' : 'text-3xl') : 'text-2xl';
           playBtn.className = `${btnSize} rounded-full bg-primary flex items-center justify-center shadow-[0_0_25px_rgba(85,233,59,0.45)] transform group-hover:scale-105 transition-transform duration-300`;
           
-          const icon = document.createElement('span');
-          icon.className = 'material-symbols-outlined text-background-base font-bold ' + iconSize;
-          icon.style.fontVariationSettings = "'FILL' 1";
-          icon.textContent = 'play_arrow';
+          const icon = document.getElementById('icon-main-play').cloneNode(true);
+          icon.removeAttribute('id');
+          icon.setAttribute('class', `soundroom-icon text-background-base ${iconSize}`);
+          this.setIcon(icon, 'play-button');
           
           playBtn.appendChild(icon);
           playOverlay.appendChild(playBtn);
@@ -1171,7 +1180,7 @@
           showScreen(homeScreen);
           
           // Header button becomes "Enter Archive" with arrow pointing right
-          navIcon.textContent = 'arrow_forward';
+          this.setIcon(navIcon, 'arrow-long-right');
           navText.textContent = 'Enter Archive';
           
           // Load details
@@ -1183,7 +1192,7 @@
           showScreen(archiveScreen);
           
           // Header button becomes "Back to Player" with arrow pointing left
-          navIcon.textContent = 'arrow_back';
+          this.setIcon(navIcon, 'arrow-long-left');
           navText.textContent = 'Back to Player';
           
           this.startDriftingCloud();
@@ -1689,16 +1698,16 @@
         const volIcon = document.getElementById('icon-volume-low');
         document.getElementById('btn-volume-mute').setAttribute('aria-label', this.isMuted ? 'Unmute' : 'Mute');
         if (this.isMuted) {
-          volIcon.textContent = 'volume_off';
+          this.setIcon(volIcon, 'volume-muted');
           volIcon.classList.add('text-accent');
         } else {
           volIcon.classList.remove('text-accent');
           if (this.volumeLevel < 35) {
-            volIcon.textContent = 'volume_mute';
+            this.setIcon(volIcon, 'volume-low');
           } else if (this.volumeLevel < 75) {
-            volIcon.textContent = 'volume_down';
+            this.setIcon(volIcon, 'volume-medium');
           } else {
-            volIcon.textContent = 'volume_up';
+            this.setIcon(volIcon, 'volume');
           }
         }
       }
@@ -1762,20 +1771,18 @@
         const statusText = document.getElementById('main-status-text');
         
         if (this.isPlaying) {
-          mainPlayBtn.textContent = 'pause';
           
           statusDot.className = "w-2.5 h-2.5 rounded-full bg-accent animate-pulse-dot";
           statusText.textContent = "Playing";
           statusText.className = "text-[9px] font-bold tracking-widest text-accent uppercase font-ui";
         } else {
-          mainPlayBtn.textContent = 'play_arrow';
           
           statusDot.className = "w-2.5 h-2.5 rounded-full bg-muted";
           statusText.textContent = "Ready";
           statusText.className = "text-[9px] font-bold tracking-widest text-muted uppercase font-ui";
         }
 
-        mainPlayBtn.textContent = this.error ? 'refresh' : this.isLoading || this.isPlaying ? 'pause' : 'play_arrow';
+        this.setIcon(mainPlayBtn, this.error ? 'sync' : this.isLoading || this.isPlaying ? 'play-pause' : 'play-button');
         statusText.textContent = this.getPlaybackStatus();
         statusText.setAttribute('aria-label', this.error || statusText.textContent);
         statusText.title = this.error || statusText.textContent;
@@ -1814,14 +1821,8 @@
         
         const miniPlayIcon = document.getElementById('icon-mini-play');
         const miniArt = document.getElementById('mini-art-img');
-        if (this.isPlaying) {
-          miniPlayIcon.textContent = 'pause';
-          miniArt.classList.add('animate-rotate');
-        } else {
-          miniPlayIcon.textContent = 'play_arrow';
-          miniArt.classList.remove('animate-rotate');
-        }
-        miniPlayIcon.textContent = this.error ? 'refresh' : this.isLoading || this.isPlaying ? 'pause' : 'play_arrow';
+        miniArt.classList.toggle('animate-rotate', this.isPlaying);
+        this.setIcon(miniPlayIcon, this.error ? 'sync' : this.isLoading || this.isPlaying ? 'play-pause' : 'play-button');
         
       }
     }

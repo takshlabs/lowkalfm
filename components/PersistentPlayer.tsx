@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type CSSProperties } from "react";
-import { ArrowUpRight, ChevronDown, LoaderCircle, Pause, Play, Plus, RotateCcw, Video, Volume2 } from "lucide-react";
+import { SiteIcon } from "@/components/SiteIcon";
 import { openChat } from "@/lib/chat";
 import { AudioWaveform } from "@/components/AudioWaveform";
 import { usePathname } from "next/navigation";
@@ -35,13 +35,13 @@ export function PersistentPlayer() {
   if (!expanded) {
     const miniStatus = !isPlayable ? "Unavailable" : error ? "Retry" : isLoading ? "Loading…" : isPlaying ? "Previewing" : "Paused";
     const miniTransportIcon = error ? (
-      <RotateCcw className="lowkal-icon" aria-hidden="true" />
+      <SiteIcon name="sync" />
     ) : isLoading ? (
-      <LoaderCircle className="lowkal-icon is-loading" aria-hidden="true" />
+      <SiteIcon name="spinner-two-alt" className="is-loading" />
     ) : isPlaying ? (
       <span className="lowkal-mini-bars" aria-hidden="true"><i /><i /><i /><i /></span>
     ) : (
-      <Play className="lowkal-icon" fill="currentColor" aria-hidden="true" />
+      <SiteIcon name="play-button" />
     );
 
     return (
@@ -81,7 +81,7 @@ export function PersistentPlayer() {
             aria-label="Expand player"
             aria-expanded={false}
           >
-            <Plus className="lowkal-icon" aria-hidden="true" />
+            <SiteIcon name="add" />
           </button>
         </span>
         <div className="lowkal-mini-waveform">
@@ -107,7 +107,7 @@ export function PersistentPlayer() {
         disabled={!isPlayable}
       >
         <span className={`lowkal-player-transport-icon${isLoading ? " is-loading" : ""}`}>
-          {error ? <RotateCcw className="lowkal-icon" aria-hidden="true" /> : isLoading ? <LoaderCircle className="lowkal-icon" aria-hidden="true" /> : isPlaying ? <Pause className="lowkal-icon" aria-hidden="true" /> : <Play className="lowkal-icon" fill="currentColor" aria-hidden="true" />}
+          {error ? <SiteIcon name="sync" /> : isLoading ? <SiteIcon name="spinner-two-alt" /> : isPlaying ? <SiteIcon name="play-pause" /> : <SiteIcon name="play-button" />}
         </span>
       </button>
 
@@ -127,7 +127,7 @@ export function PersistentPlayer() {
               aria-label="Watch this mix on YouTube"
               title="Watch on YouTube"
             >
-              <Video className="lowkal-icon" aria-hidden="true" />
+              <SiteIcon name="youtube" />
               <span aria-hidden="true">Watch</span>
             </a>
           ) : null}
@@ -156,7 +156,7 @@ export function PersistentPlayer() {
 
       <label className="lowkal-player-volume">
         <span className="lowkal-player-volume-head">
-          <Volume2 className="lowkal-icon" aria-hidden="true" />
+          <SiteIcon name="volume" />
           <span>Volume</span>
           <output aria-hidden="true">{volumeLabel}</output>
         </span>
@@ -173,7 +173,7 @@ export function PersistentPlayer() {
       </label>
       <MixShareButton slug={activeRecord.slug} title={activeRecord.title} variant="player" />
       <SiteLink className="lowkal-player-room" href={sitePath("/listen")} aria-label="Open Soundroom" title="Open Soundroom">
-        <ArrowUpRight className="lowkal-icon" aria-hidden="true" />
+        <SiteIcon name="arrow-top-right" />
         <span aria-hidden="true">Room</span>
       </SiteLink>
       <button
@@ -184,7 +184,7 @@ export function PersistentPlayer() {
         aria-expanded={true}
         title="Collapse player"
       >
-        <ChevronDown className="lowkal-icon" aria-hidden="true" />
+        <SiteIcon name="chevron-down" />
         <span aria-hidden="true">Collapse</span>
       </button>
     </aside>

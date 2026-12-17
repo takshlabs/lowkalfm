@@ -1,5 +1,6 @@
 "use client";
 
+import { SiteIcon } from "@/components/SiteIcon";
 import { useEffect, useState } from "react";
 import { MediaFrame } from "@/components/MediaFrame";
 import { deskLinkHost, deskPreviewSources, toDeskBoard, type DeskBoard, type DeskBoardRecord, type DeskLink } from "@/lib/link-board";
@@ -96,7 +97,7 @@ export function LinkDesk({ fallback = emptyBoard }: { fallback?: DeskBoard }) {
                   {link.label ? <span>{link.label}</span> : null}
                   <strong>{link.title}</strong>
                   {link.description ? <em>{link.description}</em> : null}
-                  <small>{deskLinkHost(link.url)} ↗</small>
+                  <small>{deskLinkHost(link.url)} <SiteIcon name="arrow-top-right" className="lowkal-icon--inline" /></small>
                 </span>
               </a>
             );
