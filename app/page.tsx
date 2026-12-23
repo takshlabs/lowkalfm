@@ -1,11 +1,18 @@
+import type { Metadata } from "next";
 import { SiteIcon } from "@/components/SiteIcon";
 import { HomeTransmissionDeck } from "@/components/HomeTransmissionDeck";
 import { HorizontalContentRail } from "@/components/HorizontalContentRail";
 import { MediaFrame } from "@/components/MediaFrame";
 import { SiteLink } from "@/components/SiteLink";
+import { siteOpenGraph } from "@/lib/social-preview";
 import { sitePath } from "@/lib/site-path";
 
 export const dynamic = "force-static";
+
+export const metadata: Metadata = {
+  alternates: { canonical: "/" },
+  openGraph: { ...siteOpenGraph, url: "/" }
+};
 
 export default function Home() {
   return (

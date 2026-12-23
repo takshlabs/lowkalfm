@@ -44,6 +44,16 @@ for (const [pathname, expectedText] of routes) {
   });
 }
 
+test("the home page publishes the branded link preview in the head", async () => {
+  const response = await render("/");
+  const head = (await response.text()).split("</head>", 1)[0];
+
+  assert.match(head, /property="og:title" content="Lowkal\.fm"/);
+  assert.match(head, /property="og:description" content="Underground electronic music palate from 🇮🇳"/);
+  assert.match(head, /property="og:url" content="https:\/\/lowkalfm\.in\/?"/);
+  assert.match(head, /property="og:image" content="https:\/\/lowkalfm\.in\/social\/home-v1\.jpg"/);
+});
+
 test("unlisted desk page stays off public navigation", async () => {
   const response = await render("/desk");
   assert.equal(response.status, 200);

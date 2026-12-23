@@ -9,6 +9,7 @@ import { SiteFooter } from "@/components/SiteFooter";
 import { SiteChat } from "@/components/SiteChat";
 import { SiteHeader } from "@/components/SiteHeader";
 import { sanityCdnOrigin } from "@/lib/sanity";
+import { siteOpenGraph, siteShareDescription, siteShareImage } from "@/lib/social-preview";
 import { sitePath } from "@/lib/site-path";
 import "./globals.css";
 import "./reimagined.css";
@@ -26,16 +27,13 @@ export const metadata: Metadata = {
   metadataBase: new URL("https://lowkalfm.in"),
   title: "Lowkal.fm",
   manifest: "/manifest.webmanifest",
-  openGraph: {
-    type: "website",
-    siteName: "Lowkal.fm",
-    title: "Lowkal.fm",
-    images: [{ url: "/lowkal-logo.jpg", width: 1000, height: 1000, alt: "Lowkal.fm" }]
-  },
+  description: siteShareDescription,
+  openGraph: siteOpenGraph,
   twitter: {
-    card: "summary",
+    card: "summary_large_image",
     title: "Lowkal.fm",
-    images: ["/lowkal-logo.jpg"]
+    description: siteShareDescription,
+    images: [siteShareImage]
   },
   icons: {
     icon: sitePath("/lowkal-logo.jpg"),

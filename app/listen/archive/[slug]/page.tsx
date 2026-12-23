@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { SoundroomCatalog } from "@/components/SoundroomCatalog";
 import { soundRecords } from "@/lib/content";
 import { getSharedMixSlugs, isSanityConfigured } from "@/lib/sanity";
+import { mixShareImages } from "@/lib/social-preview";
 import { resolveSharedMix } from "@/lib/shared-mix";
 
 type MixPageProps = { params: Promise<{ slug: string }> };
@@ -22,7 +23,7 @@ export async function generateMetadata({ params }: MixPageProps): Promise<Metada
   if (!mix) return { title: "Mix not found", robots: { index: false, follow: false } };
 
   const canonical = `/listen/archive/${encodeURIComponent(slug)}`;
-  const socialImage = mix.imageUrl;
+  const socialImage = mixShareImages.get(mix.slug) ?? mix.imageUrl;
   const pageTitle = `${mix.series} — ${mix.title}`;
 
   return {
